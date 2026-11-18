@@ -180,6 +180,21 @@ p() {
     cd -- "$HOME/Projects/$picked"
 }
 
+# pn NAME — create ~/Projects/NAME, git init it, and cd there.
+# If it already exists, just cd into it.
+pn() {
+    [ -n "$1" ] || { echo "usage: pn NAME" >&2; return 1; }
+    local dir="$HOME/Projects/$1"
+
+    if [ -d "$dir" ]; then
+        echo "pn: $dir already exists" >&2
+    else
+        mkdir -p -- "$dir" || return 1
+        git init -q -- "$dir"
+    fi
+    cd -- "$dir"
+}
+
 # ─────────────────────────────────────────────
 # Docker
 # ─────────────────────────────────────────────

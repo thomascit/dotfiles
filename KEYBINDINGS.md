@@ -208,8 +208,9 @@ These aliases use fzf for interactive selection:
 |---|---|
 | `s` | Pick a running session → `switch-client` inside tmux, `attach-session` outside |
 | `p` | Pick a folder name directly under `~/Projects` → `cd` there (no tmux action) |
+| `pn NAME` | Create `~/Projects/NAME`, `git init` it, and `cd` there (just `cd` if it already exists) |
 
-`s` and `p` are shell **functions**, not aliases, so bash gets them too via
+`s`, `p` and `pn` are shell **functions**, not aliases, so bash gets them too via
 `aliases.sh`. `FZF_DEFAULT_OPTS` / `FZF_DEFAULT_COMMAND` are set in
 `zsh/.config/zsh/.zprofile`, `bash/.config/bash/bashrc` and
 `fish/.config/fish/variables.fish`.

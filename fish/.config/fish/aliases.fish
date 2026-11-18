@@ -184,6 +184,24 @@ function p
     cd -- "$HOME/Projects/$picked"
 end
 
+# pn NAME — create ~/Projects/NAME, git init it, and cd there.
+# If it already exists, just cd into it.
+function pn
+    if test -z "$argv[1]"
+        echo "usage: pn NAME" >&2
+        return 1
+    end
+    set -l dir "$HOME/Projects/$argv[1]"
+
+    if test -d "$dir"
+        echo "pn: $dir already exists" >&2
+    else
+        mkdir -p -- "$dir"; or return 1
+        git init -q -- "$dir"
+    end
+    cd -- "$dir"
+end
+
 # ─────────────────────────────────────────────
 # Docker
 # ─────────────────────────────────────────────

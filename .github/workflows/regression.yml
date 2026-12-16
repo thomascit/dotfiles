@@ -1,0 +1,47 @@
+name: Dotfiles regression tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install test dependencies
+        run: pacman -Syu --needed --noconfirm actionlint fish git gitleaks lua python stow vim zsh
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Check workflow and configuration syntax
+        run: |
+          actionlint .github/workflows/*.yml
+          for file in setup.sh .githooks/pre-commit tests/*.sh bash/.config/bash/bashrc zsh/.config/zsh/aliases.sh; do
+            bash -n "$file"
+          done
+          for file in zsh/.config/zsh/{.zprofile,zshrc,aliases.sh,plugins.zsh,functions/*}; do
+            zsh -n "$file"
+          done
+          for file in fish/.config/fish/{,conf.d/}*.fish; do
+            fish -n "$file"
+          done
+          sh -n noctalia/.config/noctalia/screensaver.sh
+          luac -p hypr/.config/hypr/hyprland.lua
+
+      - name: Run regression suites
+        run: |
+          for suite in tests/*.sh; do
+            echo "::group::$suite"
+            bash "$suite"
+            echo "::endgroup::"
+          done

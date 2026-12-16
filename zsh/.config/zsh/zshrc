@@ -20,37 +20,9 @@ autoload -Uz ~/.config/zsh/functions/*(:t)
 # the jk escape are already exported from .zprofile.)
 ZVM_INIT_MODE=sourcing
 
-### Added by Zinit's installer
-# Bootstrap Zinit when git is available. No network pre-check: the guard below
-# is what actually prevents a failed clone from cascading, and probing first
-# would only add a dependency (curl is not installed on minimal Debian images).
-# GIT_HTTP_LOW_SPEED_* bounds the attempt so an offline host does not stall the
-# first shell start waiting on git's own, much longer, network timeout.
-ZINIT_HOME="$HOME/.local/share/zinit/zinit.git"
-if [[ ! -f $ZINIT_HOME/zinit.zsh ]] && command -v git &>/dev/null; then
-    print -P "%F{33} %F{220}Installing %F{33}ZDHARMA-CONTINUUM%F{220} Initiative Plugin Manager (%F{33}zdharma-continuum/zinit%F{220})…%f"
-    command mkdir -p "$HOME/.local/share/zinit" && command chmod g-rwX "$HOME/.local/share/zinit"
-    GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=10 \
-        command git clone https://github.com/zdharma-continuum/zinit "$ZINIT_HOME" && \
-        print -P "%F{33} %F{34}Installation successful.%f%b" || \
-        print -P "%F{160} The clone has failed.%f%b"
-fi
-
-# Guarded: without Zinit, fall through to a plain zsh rather than erroring on
-# every startup. Loses syntax highlighting/autosuggestions/vi-mode, nothing more.
-if [[ -f $ZINIT_HOME/zinit.zsh ]]; then
-    source "$ZINIT_HOME/zinit.zsh"
-    autoload -Uz _zinit
-    (( ${+_comps} )) && _comps[zinit]=_zinit
-
-    # Load a few important annexes, without Turbo
-    # (this is currently required for annexes)
-    zinit light-mode for \
-        zdharma-continuum/fast-syntax-highlighting \
-        zsh-users/zsh-autosuggestions \
-        zsh-users/zsh-completions \
-        jeffreytse/zsh-vi-mode \
-        hlissner/zsh-autopair
+# Normal startup loads installed plugins only.
+if [[ -r "$HOME/.config/zsh/plugins.zsh" ]]; then
+    source "$HOME/.config/zsh/plugins.zsh" load
 fi
 
 # Enable: Zoxide

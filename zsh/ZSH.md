@@ -67,24 +67,20 @@ too). It is the shell twin of tmux's `prefix + s`.
 
 ## Package Managers
 
-### Homebrew (macOS)
+See [package manager shortcuts](../KEYBINDINGS.md#package-manager-shortcuts)
+for the shared Pacman, Yay, Paru, APT, DNF and Homebrew pickers.
+For example, run `pi` to search Arch packages or `pu` to select installed
+packages for removal.
 
-| Alias | Description |
+### Homebrew maintenance
+
+| Alias | Command in Zsh and Bash |
 |---|---|
-| `bi` | fzf install formula |
-| `bic` | fzf install cask |
-| `bu` | fzf uninstall formula |
-| `buc` | fzf uninstall cask |
-| `bup` | Update + upgrade all |
-| `ba` | Autoremove |
-| `bc` | Cleanup, pruning all cached downloads (`--prune=all`) |
+| `bup` | `brew update && brew upgrade -g` |
+| `ba` | `brew autoremove` |
+| `bc` | `brew cleanup --prune=all` |
 
-### APT (Debian/Ubuntu servers)
-
-| Alias | Description |
-|---|---|
-| `ai` | fzf install |
-| `au` | fzf uninstall |
+Fish uses `brew cleanup` for `bc`.
 
 ---
 
@@ -118,7 +114,7 @@ syntax highlighting. Optional replacements are only enabled when installed.
 | `sa` | Add SSH key to the running agent (`ssh-add`) |
 | `sskg COMMENT` | Generate an Ed25519 SSH key with the supplied comment |
 | `u` | Run the dotfiles setup menu (`setup.sh`); does not reload the shell |
-| `c [FILE]` | Copy stdin or FILE to the clipboard — `pbcopy` on macOS, OSC 52 over SSH |
+| `c [FILE]` | Copy stdin or FILE to the clipboard — `pbcopy` on macOS, OSC 52 on Linux |
 | `bashc` | Clear + launch bash |
 | `fishc` | Clear + launch fish |
 | `zshc` | Clear + launch zsh |
@@ -144,8 +140,8 @@ syntax highlighting. Optional replacements are only enabled when installed.
 | `lg` | Lazygit wrapper — cd into the directory lazygit navigated to |
 
 `c` and `_edit` are functions in the shared alias file, alongside `s` and its
-helper `_tmux_goto`. On macOS `c` uses `pbcopy`. Anywhere else (a Linux
-server over SSH) it emits an OSC 52 escape sequence, which asks your *local*
+helper `_tmux_goto`. On macOS `c` uses `pbcopy`. On Linux desktops and
+SSH hosts it emits an OSC 52 escape sequence, which asks your *local*
 terminal to set its clipboard — no display, X forwarding or `xclip` needed.
 tmux passes it through (`set-clipboard on`). Payloads are capped by the
 terminal, typically around 100 KB.
@@ -154,12 +150,15 @@ terminal, typically around 100 KB.
 
 ## Plugins (via Zinit)
 
+Run `./setup.sh --plugins` from the repository to install Zinit and missing
+plugins. Shell startup loads only installed plugins from the list in `plugins.zsh`.
+
 | Plugin | Description |
 |---|---|
 | `fast-syntax-highlighting` | Syntax highlighting in the shell |
 | `zsh-autosuggestions` | Fish-style inline suggestions |
 | `zsh-completions` | Extra completions |
-| `zsh-vi-mode` | Vi keybindings (with system clipboard). `ZVM_INIT_MODE=sourcing` so it binds at load time instead of the first prompt — otherwise it overwrites the fzf/atuin keys |
+| `zsh-vi-mode` | Vi keybindings with system clipboard integration on macOS. `ZVM_INIT_MODE=sourcing` so it binds at load time instead of the first prompt — otherwise it overwrites the fzf/atuin keys |
 | `zsh-autopair` | Auto-close brackets and quotes |
 
 ---

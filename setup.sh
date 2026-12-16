@@ -42,13 +42,12 @@ else
   DOTFILES_DIR="$HOME/Projects/dotfiles"
 fi
 
-# Platform model: macOS is the workstation and gets every flow. Linux is
-# supported only as a headless server reached over SSH (--minimal), so nothing
-# that needs a local display — terminal emulators, fonts, Homebrew casks — is
-# ever installed there. The last commit with Linux desktop configs is tagged
-# `linux-final`.
-
-# Stow package groups (macOS)
+# Keep the Linux desktop opt-in so --minimal stays safe on SSH hosts.
+PACKAGES_DESKTOP=(hypr noctalia)
+PACMAN_DEPS_DESKTOP=(
+  git stow gitleaks hyprland noctalia xdg-desktop-portal-hyprland
+  ghostty cmatrix python wireplumber firefox xdg-utils
+)
 PACKAGES_CLI="atuin bash bat btop eza fish lazygit ranger starship superfile tmux vim zsh"
 PACKAGES_TERMINALS="alacritty ghostty kitty"
 
@@ -125,7 +124,7 @@ is_apt_host() {
   command_exists apt-get && command_exists apt-cache
 }
 
-# Resolve how to escalate for apt. Sets SUDO to "" when already root, to "sudo"
+# Resolve how to escalate for package installation. Sets SUDO to "" when already root, to "sudo"
 # when available, or fails so callers can warn instead of exploding.
 resolve_sudo() {
   SUDO=""
@@ -149,11 +148,10 @@ apt_candidate() {
   [[ -n "$candidate" && "$candidate" != "(none)" ]]
 }
 
-# Guard for workstation-only flows. Linux hosts are servers here, so a desktop
-# flow on one is a mistake: stop and point at the server flow instead.
+# Guard for macOS workstation flows.
 require_macos() {
   if [[ "${OS:-}" != "macos" ]]; then
-    error "This option is macOS-only. On a Linux server use: setup.sh --minimal [--with-deps]"
+    error "This option is macOS-only. Use --desktop for Hyprland or --minimal for a server."
   fi
 }
 
@@ -255,7 +253,7 @@ fetch_dotfiles() {
     # make a first SSH clone succeed via silent trust-on-first-use, and the
     # HTTPS fallback below already covers that case safely.
     if GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=5' \
-       git clone --quiet "$DOTFILES_REPO" "$DOTFILES_DIR" 2>/dev/null; then
+       git clone --quiet --branch "$DOTFILES_BRANCH" "$DOTFILES_REPO" "$DOTFILES_DIR" 2>/dev/null; then
       success "Dotfiles cloned to $DOTFILES_DIR (SSH, push access)"
       return
     fi
@@ -267,7 +265,7 @@ fetch_dotfiles() {
     fi
 
     info "Cloning via HTTPS..."
-    if git clone --quiet "$DOTFILES_REPO_HTTPS" "$DOTFILES_DIR"; then
+    if git clone --quiet --branch "$DOTFILES_BRANCH" "$DOTFILES_REPO_HTTPS" "$DOTFILES_DIR"; then
       success "Dotfiles cloned to $DOTFILES_DIR (HTTPS, read-only)"
       info "For push access later: git -C \"$DOTFILES_DIR\" remote set-url origin $DOTFILES_REPO"
       return
@@ -301,6 +299,12 @@ configure_git_hooks() {
     return
   fi
 
+  local current_hooks
+  current_hooks=$(git -C "$DOTFILES_DIR" config --get core.hooksPath || true)
+  if [[ -n "$current_hooks" && "$current_hooks" != .githooks ]]; then
+    warn "Keeping existing core.hooksPath=$current_hooks. Check pre-commit scanning manually."
+    return
+  fi
   info "Configuring git hooks (pre-commit secret scan)..."
   git -C "$DOTFILES_DIR" config core.hooksPath .githooks
   success "Git hooks enabled — pre-commit will run gitleaks on staged changes"
@@ -315,62 +319,32 @@ configure_git_hooks() {
   fi
 }
 
-stow_packages() {
-  local packages="$1"
-
-  if ! command_exists stow; then
-    error "GNU Stow is required but not installed. Please install it first."
-  fi
-
-  info "Stowing packages: $packages"
-
-  for package in $packages; do
-    if [[ -d "$DOTFILES_DIR/$package" ]]; then
-      local stow_output stow_status
-      # Split declaration from assignment: `local x="$(cmd)"` would mask cmd's
-      # exit code (local's own status wins). We need stow's real status.
-      #
-      # Run with the repo as cwd: stow reads .stowrc from the *current
-      # directory*, not from -d, so without the cd the repo's ignore rules are
-      # silently skipped and package docs get linked into $HOME. The subshell
-      # keeps the cd from leaking into the rest of the script.
-      stow_output="$(cd "$DOTFILES_DIR" && stow -v -R -d "$DOTFILES_DIR" -t "$HOME" "$package" 2>&1)" && stow_status=0 || stow_status=$?
-
-      # Show stow's output minus the noisy per-symlink LINK lines
-      printf '%s\n' "$stow_output" | grep -v "^LINK" || true
-
-      if [[ $stow_status -eq 0 ]]; then
-        success "Stowed $package"
-      else
-        warn "Failed to stow $package (stow exited $stow_status) — resolve conflicts above"
-      fi
-    else
-      warn "Package directory not found, skipping: $package"
-    fi
+run_stow() {
+  local names="$1" package
+  local -a packages
+  shift
+  command_exists stow || error "GNU Stow is required but not installed."
+  read -r -a packages <<< "$names"
+  [[ ${#packages[@]} -gt 0 ]] || error "No packages selected"
+  for package in "${packages[@]}"; do
+    [[ "$package" != -* && "$package" != .* && "$package" != */* ]] ||
+      error "Invalid package name: $package"
+    [[ -d "$DOTFILES_DIR/$package" ]] || error "Missing package directory: $package"
   done
+
+  # Stow reads .stowrc from cwd. Plan the group in one invocation so a
+  # conflict in a later package prevents linking the earlier packages too.
+  info "Running stow $* for ${packages[*]}"
+  (cd "$DOTFILES_DIR" && stow -v -t "$HOME" "$@" "${packages[@]}") ||
+    error "Stow failed for ${packages[*]}. Resolve the errors above and retry."
+}
+
+stow_packages() {
+  run_stow "$1" -R
 }
 
 unstow_packages() {
-  local packages="$1"
-
-  if ! command_exists stow; then
-    error "GNU Stow is required but not installed."
-  fi
-
-  info "Unstowing packages: $packages"
-
-  for package in $packages; do
-    if [[ -d "$DOTFILES_DIR/$package" ]]; then
-      # cd for the same reason as stow_packages: .stowrc is read from cwd.
-      if (cd "$DOTFILES_DIR" && stow -v -D -d "$DOTFILES_DIR" -t "$HOME" "$package" 2>&1); then
-        success "Unstowed $package"
-      else
-        warn "Failed to unstow $package — see stow output above"
-      fi
-    else
-      warn "Package directory not found, skipping: $package"
-    fi
-  done
+  run_stow "$1" -D
 }
 
 copy_wrapper_files() {
@@ -378,19 +352,33 @@ copy_wrapper_files() {
 
   for file in $WRAPPER_FILES; do
     if [[ -f "$DOTFILES_DIR/$file" ]]; then
+      # The installer owns regular copies only. Test links before following them
+      # with cmp or cp, including dangling links and links to directories.
+      if [[ -L "$HOME/$file" ]]; then
+        warn "$file is a symlink — leaving it and its target untouched"
+        continue
+      fi
+      if [[ -e "$HOME/$file" && ! -f "$HOME/$file" ]]; then
+        warn "$file is not a regular file — left in place"
+        continue
+      fi
       # Already our wrapper (e.g. a re-run): nothing to do. Without this check a
       # second run would "back up" the wrapper itself over the real original.
       if [[ -f "$HOME/$file" ]] && cmp -s "$DOTFILES_DIR/$file" "$HOME/$file"; then
         success "$file already up to date"
         continue
       fi
-      if [[ -f "$HOME/$file" ]] && [[ ! -L "$HOME/$file" ]]; then
-        if [[ -e "$HOME/$file.backup" ]]; then
+      if [[ -f "$HOME/$file" ]]; then
+        if [[ -e "$HOME/$file.backup" || -L "$HOME/$file.backup" ]]; then
           # The first backup is the user's original; never overwrite it. The
           # current file differs from the wrapper (e.g. an installer appended
           # to it), so keep it too, under a timestamped name.
           local stamp
           stamp="$(date +%Y%m%d-%H%M%S)"
+          if [[ -e "$HOME/$file.backup.$stamp" || -L "$HOME/$file.backup.$stamp" ]]; then
+            warn "Backup $file.backup.$stamp already exists — leaving $file in place"
+            continue
+          fi
           info "Backing up modified $file to $file.backup.$stamp (original $file.backup kept)"
           mv "$HOME/$file" "$HOME/$file.backup.$stamp"
         else
@@ -408,15 +396,19 @@ remove_wrapper_files() {
   info "Removing wrapper files from \$HOME..."
 
   for file in $WRAPPER_FILES; do
+    if [[ -L "$HOME/$file" ]]; then
+      warn "$file is a symlink — left in place"
+      continue
+    fi
     if [[ -f "$HOME/$file" ]]; then
       # Only remove the file if it is our wrapper, never a user's own config.
-      if [[ -f "$DOTFILES_DIR/$file" ]] && ! cmp -s "$DOTFILES_DIR/$file" "$HOME/$file"; then
-        warn "$file differs from the dotfiles wrapper — left in place"
+      if [[ ! -f "$DOTFILES_DIR/$file" ]] || ! cmp -s "$DOTFILES_DIR/$file" "$HOME/$file"; then
+        warn "Cannot verify $file against the dotfiles wrapper — left in place"
         continue
       fi
       rm "$HOME/$file"
       success "Removed $file"
-      if [[ -f "$HOME/$file.backup" ]]; then
+      if [[ -f "$HOME/$file.backup" && ! -L "$HOME/$file.backup" ]]; then
         mv "$HOME/$file.backup" "$HOME/$file"
         info "Restored $file from backup"
       fi
@@ -431,8 +423,7 @@ remove_wrapper_files() {
 # Plugin managers and Ranger plugins are fetched over the network. Because the script
 # runs under `set -e`, an unguarded failure here would abort the whole install
 # partway through — after stowing, but before fonts and the closing prompts.
-# Testing the command inside an `if` exempts it from set -e (same technique as
-# stow_packages), so a missing tool or an offline host warns and moves on.
+# Optional downloads warn and continue when a tool or network is unavailable.
 install_tpm() {
   local tpm_dir="$HOME/.config/tmux/plugins/tpm"
 
@@ -460,6 +451,7 @@ install_vim_plug() {
 
   if [[ -f "$plug_file" ]]; then
     success "vim-plug already installed"
+    info "Run :PlugInstall in Vim to install missing plugins"
     return
   fi
 
@@ -492,28 +484,60 @@ install_ranger_plugins() {
 install_zinit() {
   local zinit_dir="$HOME/.local/share/zinit/zinit.git"
 
-  if [[ -d "$zinit_dir" ]]; then
-    success "Zinit already installed"
-    return
+  if [[ ! -f "$zinit_dir/zinit.zsh" ]]; then
+    if ! command_exists git; then
+      warn "git not found — skipping Zinit install"
+      return
+    fi
+    info "Installing Zinit (Zsh plugin manager)..."
+    mkdir -p "$(dirname "$zinit_dir")"
+    if ! git clone https://github.com/zdharma-continuum/zinit "$zinit_dir"; then
+      warn "Could not clone Zinit — zsh will start without plugins"
+      return
+    fi
   fi
 
-  if ! command_exists git; then
-    warn "git not found — skipping Zinit install"
+  if ! command_exists zsh; then
+    warn "Install zsh and rerun --plugins to install Zinit plugins"
     return
   fi
-
-  info "Installing Zinit (Zsh plugin manager)..."
-  mkdir -p "$(dirname "$zinit_dir")"
-  if git clone https://github.com/zdharma-continuum/zinit "$zinit_dir"; then
-    success "Zinit installed"
-  else
-    warn "Could not clone Zinit (no network?) — zsh will start without plugins"
+  info "Loading Zinit and installing missing Zsh plugins..."
+  if ! zsh -fic 'source "$1" install' setup "$DOTFILES_DIR/zsh/.config/zsh/plugins.zsh"; then
+    warn "Some Zsh plugins failed to install — retry with --plugins"
   fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Dependencies (apt only — no third-party repos, no curl|bash installers)
+# Dependencies from configured package repositories
 # ─────────────────────────────────────────────────────────────────────────────
+
+install_desktop_deps() {
+  command_exists pacman || error "--desktop --with-deps requires pacman. Use --desktop for configs only."
+  local pkg
+  local -a missing=()
+  for pkg in "${PACMAN_DEPS_DESKTOP[@]}"; do
+    if ! pacman -Q "$pkg" >/dev/null 2>&1; then
+      missing+=("$pkg")
+    fi
+  done
+  if [[ ${#missing[@]} -eq 0 ]]; then
+    success "Desktop dependencies already installed"
+    return
+  fi
+
+  # Check configured repositories before asking for privileges. Never refresh
+  # the package database separately from a full system upgrade.
+  pacman -Si "${missing[@]}" >/dev/null ||
+    error "Missing repository packages. Check pacman output or install dependencies manually and run --desktop."
+  resolve_sudo || error "Installing ${missing[*]} requires sudo or root."
+  info "Installing desktop dependencies: ${missing[*]}"
+  # Keep pacman's confirmation prompt separate from a piped setup script.
+  if [[ -z "$SCRIPT_DIR" ]]; then
+    $SUDO pacman -S --needed "${missing[@]}" </dev/tty || error "Desktop dependency installation failed"
+  else
+    $SUDO pacman -S --needed "${missing[@]}" || error "Desktop dependency installation failed"
+  fi
+}
 
 install_apt_deps() {
   if ! is_apt_host; then
@@ -834,6 +858,21 @@ run_brew_only() {
   install_brew_bundle
 }
 
+run_desktop_install() {
+  [[ "$OS" == linux ]] || error "--desktop requires Linux"
+  if [[ "${WITH_DEPS:-0}" == 1 ]]; then
+    install_desktop_deps
+  fi
+  ensure_prereqs
+  if [[ ! -d "$DOTFILES_DIR" ]]; then
+    fetch_dotfiles
+  fi
+  # Keep real directories for Noctalia caches and other machine-local state.
+  run_stow "${PACKAGES_DESKTOP[*]}" --no-folding
+  configure_git_hooks
+  success "Linked Hyprland and Noctalia configs"
+}
+
 run_uninstall() {
   echo ""
   echo -e "${CYAN}Uninstall Options:${NC}"
@@ -851,7 +890,7 @@ run_uninstall() {
     prompt "This will remove all dotfile symlinks and plugin managers. Continue? (y/n)"
     read_input confirm
     if [[ "$confirm" =~ ^[Yy]$ ]]; then
-      unstow_packages "$PACKAGES_CLI $PACKAGES_TERMINALS"
+      unstow_packages "$PACKAGES_CLI $PACKAGES_TERMINALS ${PACKAGES_DESKTOP[*]}"
       remove_wrapper_files
       remove_plugin_managers
       success "Full uninstall complete!"
@@ -867,15 +906,17 @@ run_uninstall() {
     echo "  3) Minimal (server) packages"
     echo "  4) Terminal emulators"
     echo "  5) Custom"
+    echo "  6) Linux desktop"
     echo ""
-    prompt "Select packages to unstow [1-5]:"
+    prompt "Select packages to unstow [1-6]:"
     read_input unstow_choice
 
     case "$unstow_choice" in
-    1) unstow_packages "$PACKAGES_CLI $PACKAGES_TERMINALS" ;;
+    1) unstow_packages "$PACKAGES_CLI $PACKAGES_TERMINALS ${PACKAGES_DESKTOP[*]}" ;;
     2) unstow_packages "$PACKAGES_CLI" ;;
     3) unstow_packages "$PACKAGES_MINIMAL" ;;
     4) unstow_packages "$PACKAGES_TERMINALS" ;;
+    6) unstow_packages "${PACKAGES_DESKTOP[*]}" ;;
     5)
       prompt "Enter packages to unstow (space-separated):"
       read_input SELECTED_PACKAGES
@@ -910,8 +951,6 @@ EOF
   echo ""
 }
 
-# The menu depends on the platform: a Linux host is a server, so it is only
-# offered the SSH-safe flows.
 show_menu() {
   echo ""
   echo -e "${CYAN}Options:${NC}"
@@ -929,6 +968,10 @@ show_menu() {
     echo "  3) Install plugin managers and Ranger plugins (TPM, vim-plug, Zinit)"
     echo "  4) Uninstall"
     echo "  5) Exit"
+    echo "  6) Link Hyprland and Noctalia configs"
+    if command_exists pacman; then
+      echo "  7) Linux desktop + pacman dependencies"
+    fi
   fi
   echo ""
 }
@@ -951,7 +994,7 @@ run_menu() {
       *) warn "Invalid option, please try again" ;;
       esac
     else
-      prompt "Select an option [1-5]:"
+      prompt "Select an option:"
       read_input choice
       case "$choice" in
       1) run_minimal_install;               return ;;
@@ -959,6 +1002,8 @@ run_menu() {
       3) run_plugin_managers_only;          return ;;
       4) run_uninstall;                     return ;;
       5) info "Exiting..."; exit 0 ;;
+      6) run_desktop_install; return ;;
+      7) WITH_DEPS=1; run_desktop_install; return ;;
       *) warn "Invalid option, please try again" ;;
       esac
     fi
@@ -988,12 +1033,134 @@ ensure_prereqs() {
     if [[ "${OS:-}" == "macos" ]]; then
       info "Install it with:  brew install stow"
       info "Or run:           setup.sh --brew  (installs the whole Brewfile, stow included)"
+    elif command_exists pacman; then
+      info "Install it with: sudo pacman -S stow"
     elif is_apt_host; then
       info "Install it with:  sudo apt-get install -y stow"
       info "Or re-run with:   --minimal --with-deps  (installs dependencies for you)"
     fi
     exit 1
   fi
+}
+
+# Read-only checks. Keep going after failures so one run reports every issue.
+doctor_failure() {
+  printf '[FAIL] %s\n' "$1"
+  failures=$((failures + 1))
+}
+
+doctor_syntax() {
+  local file="$1"
+  shift
+  if ! command_exists "$1"; then
+    warn "Skipping $file syntax check ($1 missing)"
+  elif ! "$@" "$file"; then
+    doctor_failure "Invalid syntax in $file"
+  fi
+}
+
+# A package may be linked as a directory or as individual files. Ignore
+# unrelated, locally managed directories unless a profile was requested.
+doctor_has_links() {
+  local src="$1" target="$2" file rel
+  [[ -L "$target" || "$target" -ef "$src" ]] && return 0
+  [[ -d "$target" && -d "$src" ]] || return 1
+  while IFS= read -r -d '' file; do
+    rel=${file#"$src"/}
+    [[ -L "$target/$rel" || "$target/$rel" -ef "$file" ]] && return 0
+  done < <(find "$src" \( -name plugins -o -name __pycache__ \) -prune -o -type f -print0)
+  return 1
+}
+
+run_doctor() {
+  local profile="$1" packages package src target file rel tool before
+  local failures=0 checked=0 desktop=0 shells=0 files
+  case "$profile" in
+    "") packages="$PACKAGES_CLI $PACKAGES_TERMINALS ${PACKAGES_DESKTOP[*]}" ;;
+    minimal) packages="$PACKAGES_MINIMAL" ;;
+    desktop) packages="${PACKAGES_DESKTOP[*]}" ;;
+    *) error "Use --doctor alone or with --desktop or --minimal" ;;
+  esac
+  [[ -f "$DOTFILES_DIR/.stowrc" ]] || error "No checkout at $DOTFILES_DIR"
+  command_exists stow || doctor_failure "GNU Stow is missing"
+  if [[ -d "$DOTFILES_DIR/.git" || -f "$DOTFILES_DIR/.git" ]]; then
+    if ! command_exists git; then
+      warn "Git missing, skipping hook check"
+    elif [[ "$(git -C "$DOTFILES_DIR" config --get core.hooksPath || true)" != .githooks ||
+            ! -x "$DOTFILES_DIR/.githooks/pre-commit" ]]; then
+      warn "Repository pre-commit hook is inactive"
+    fi
+    command_exists gitleaks || warn "Gitleaks missing, secret scanning unavailable"
+  fi
+
+  local toml=0
+  if python3 -I -c 'import tomllib' 2>/dev/null; then
+    toml=1
+  else
+    warn "Skipping TOML checks (requires Python 3.11+)"
+  fi
+  for package in $packages; do
+    src="$DOTFILES_DIR/$package/.config/$package"
+    target="$HOME/.config/$package"
+    if [[ -z "$profile" ]] && ! doctor_has_links "$src" "$target"; then
+      continue
+    fi
+    checked=$((checked + 1))
+    before=$failures
+    case "$package" in
+      hypr|noctalia) desktop=1 ;;
+      bash|zsh|fish|vim|tmux) shells=1 ;;
+    esac
+    if [[ ! -d "$src" ]]; then
+      doctor_failure "Missing package source: $src"
+      continue
+    fi
+    if [[ ! -d "$target" ]]; then
+      doctor_failure "Missing or broken directory: $target"
+      continue
+    fi
+    files=0
+    # Compare file identity so a folded Stow directory also passes.
+    while IFS= read -r -d '' file; do
+      files=$((files + 1))
+      rel=${file#"$src"/}
+      if [[ ! "$target/$rel" -ef "$file" ]]; then
+        doctor_failure "Expected $target/$rel to link to $file"
+      fi
+      case "$file" in
+        */bash/bashrc) doctor_syntax "$file" bash -n ;;
+        */zsh/aliases.sh) doctor_syntax "$file" bash -n; doctor_syntax "$file" zsh -fn ;;
+        */zsh/zshrc|*/zsh/.zprofile|*.zsh|*/zsh/functions/*) doctor_syntax "$file" zsh -fn ;;
+        *.fish) doctor_syntax "$file" fish -N -n ;;
+        *.lua) doctor_syntax "$file" luac -p ;;
+        */screensaver.sh) doctor_syntax "$file" sh -n ;;
+        *.sh) doctor_syntax "$file" bash -n ;;
+        *.toml)
+          if [[ "$toml" == 1 ]]; then
+            doctor_syntax "$file" python3 -I -c 'import sys,tomllib; tomllib.load(open(sys.argv[1],"rb"))'
+          fi ;;
+      esac
+    done < <(find "$src" \( -name plugins -o -name __pycache__ \) -prune -o -type f -print0)
+    if [[ $files == 0 ]]; then doctor_failure "No config files found in $src"; fi
+    if [[ $before == "$failures" ]]; then success "$package"; fi
+  done
+
+  if [[ $shells == 1 ]]; then
+    for file in $WRAPPER_FILES; do
+      if [[ "$profile" == minimal || -e "$HOME/$file" || -L "$HOME/$file" ]]; then
+        cmp -s "$DOTFILES_DIR/$file" "$HOME/$file" || warn "$HOME/$file missing or customized"
+      fi
+    done
+    report_capabilities
+  fi
+  if [[ $desktop == 1 ]]; then
+    for tool in Hyprland hyprctl noctalia ghostty cmatrix python3 systemd-run systemctl busctl wpctl firefox xdg-open; do
+      command_exists "$tool" || warn "Desktop command missing: $tool"
+    done
+  fi
+  if [[ $checked == 0 ]]; then warn "No managed config directories found. Try --doctor --minimal or --doctor --desktop."; fi
+  info "Checked $checked packages, $failures failures"
+  [[ $failures == 0 ]]
 }
 
 main() {
@@ -1004,10 +1171,13 @@ main() {
 
   # CLI argument handling. A loop rather than a single `case` so modifiers like
   # --with-deps can be combined with an action flag.
+  local doctor=0
   ACTION=""
   WITH_DEPS=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
+    --doctor)         doctor=1 ;;
+    --desktop)        ACTION="desktop" ;;
     --full | -f)      ACTION="full" ;;
     --minimal | -m)   ACTION="minimal" ;;
     --custom | -c)    ACTION="custom" ;;
@@ -1022,11 +1192,17 @@ main() {
     shift
   done
 
-  if [[ "$WITH_DEPS" == "1" && "$ACTION" != "minimal" ]]; then
-    warn "--with-deps only applies to --minimal; ignoring"
+  if [[ $doctor == 1 && "$ACTION" != help ]]; then
+    if [[ $WITH_DEPS == 1 ]]; then warn "--doctor ignores --with-deps"; fi
+    run_doctor "$ACTION"
+    return
   fi
 
-  # Desktop flows are refused on Linux before anything is touched.
+  if [[ "$WITH_DEPS" == "1" && "$ACTION" != "minimal" && "$ACTION" != "desktop" ]]; then
+    warn "--with-deps applies to --minimal or --desktop. Ignoring it."
+  fi
+
+  # Check platform restrictions before installing anything.
   case "$ACTION" in
   full | custom | fonts | brew) require_macos ;;
   esac
@@ -1037,12 +1213,13 @@ main() {
   # menu ("") skip it too: each can install stow itself (Brewfile prompt, or the
   # menu's apt option), and stow_packages still errors if it is missing.
   case "$ACTION" in
-  help | brew | full | "") : ;;
+  help | brew | full | desktop | "") : ;;
   minimal) [[ "$WITH_DEPS" == "1" ]] || ensure_prereqs ;;
   *) ensure_prereqs ;;
   esac
 
   case "$ACTION" in
+  desktop)   run_desktop_install;      exit 0 ;;
   full)      run_full_install;         exit 0 ;;
   minimal)   run_minimal_install;      exit 0 ;;
   custom)    run_custom_install;       exit 0 ;;
@@ -1062,22 +1239,27 @@ main() {
     echo "  --brew, -b      Install everything in the Brewfile (brew bundle)"
     echo "  --fonts         Install fonts from reference/fonts/"
     echo ""
+    echo "Linux desktop:"
+    echo "  --desktop       Link Hyprland and Noctalia configs only"
+    echo ""
     echo "Linux (server over SSH) — also works on macOS:"
     echo "  --minimal, -m   Stow the headless set + download Ranger plugins, no prompts"
     echo ""
     echo "Both:"
     echo "  --plugins, -p   Install TPM, vim-plug, Zinit and pinned Ranger plugins"
     echo "  --uninstall, -u Remove dotfile symlinks and plugin managers"
+    echo "  --doctor        Check existing configs or pair with --minimal or --desktop"
     echo "  --help, -h      Show this help message"
     echo ""
     echo "Modifiers:"
-    echo "  --with-deps     With --minimal, also apt-install what the host's repos"
+    echo "  --with-deps     With --desktop, install missing packages via pacman."
+    echo "                  With --minimal, also apt-install what the host's repos"
     echo "                  provide (needs root or sudo). Availability is probed,"
     echo "                  so anything missing is reported and skipped."
     echo ""
     echo "Environment:"
     echo "  DOTFILES_DIR     Where to place/find the checkout (default: ~/Projects/dotfiles)"
-    echo "  DOTFILES_BRANCH  Branch to fetch (default: main)"
+    echo "  DOTFILES_BRANCH  Branch for new clones and tarballs (default: main)"
     echo ""
     echo "Bootstrap on a bare host (no clone, no SSH key, git optional):"
     echo "  curl -fsSL https://raw.githubusercontent.com/$DOTFILES_SLUG/$DOTFILES_BRANCH/setup.sh \\"
@@ -1091,10 +1273,11 @@ main() {
     echo "  CLI:       $PACKAGES_CLI"
     echo "  Minimal:   $PACKAGES_MINIMAL"
     echo "  Terminals: $PACKAGES_TERMINALS"
+    echo "  Desktop:   ${PACKAGES_DESKTOP[*]}"
+    echo "  Pacman:    ${PACMAN_DEPS_DESKTOP[*]}"
     echo ""
     echo "Without options, an interactive menu is shown."
-    echo "--minimal is the only flag that is fully non-interactive; every other"
-    echo "flow prompts on /dev/tty and so cannot be scripted."
+    echo "--minimal and --desktop run without setup prompts."
     exit 0
     ;;
   esac
@@ -1113,4 +1296,6 @@ main() {
   echo ""
 }
 
-main "$@"
+if [[ -z "${BASH_SOURCE[0]:-}" || "${BASH_SOURCE[0]:-}" == "$0" ]]; then
+  main "$@"
+fi

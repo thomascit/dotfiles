@@ -15,6 +15,7 @@
 
 [![Theme: Dracula](https://img.shields.io/badge/Theme-Dracula-bd93f9?style=flat-square)](https://draculatheme.com)
 [![Platform: macOS](https://img.shields.io/badge/Platform-macOS-000000?style=flat-square&logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Desktop: Hyprland](https://img.shields.io/badge/Desktop-Hyprland-50FA7B?style=flat-square&logo=linux&logoColor=black)](#linux-desktop-install)
 [![Servers: Linux over SSH](https://img.shields.io/badge/Servers-Linux_over_SSH-FCC624?style=flat-square&logo=linux&logoColor=black)](#linux-server-install)
 [![Manager: GNU Stow](https://img.shields.io/badge/Manager-GNU_Stow-4EAA25?style=flat-square)](https://www.gnu.org/software/stow/)
 
@@ -26,12 +27,11 @@
 
 | Host | Role | What gets installed |
 |---|---|---|
-| **macOS** | Workstation | Everything: Brewfile apps, CLI configs, terminal configs, fonts |
+| **macOS** | Workstation | CLI configs, fonts, optional terminal configs and local Brewfile apps |
 | **Linux** | Server, used over SSH | Only headless tools: shells, tmux, vim and CLI utilities (`--minimal`) |
+| **Linux** | [Hyprland desktop](#linux-desktop-install) | Hyprland and Noctalia configs (`--desktop`) |
 
-Desktop Linux (Hyprland, noctalia, rofi, wofi) and the discontinued Neovim
-config were removed. The last commit containing them is tagged
-**`linux-final`** — `git checkout linux-final` to get them back.
+The `linux-final` tag retains the earlier rofi, wofi and Neovim configs.
 
 ## Prerequisites
 
@@ -43,10 +43,10 @@ Both can be installed for you — see [Bootstrap without cloning](#bootstrap-wit
 
 On macOS, tools come from the [Brewfile](#brewfile) (`./setup.sh --brew`). On a
 Linux server, `--minimal --with-deps` apt-installs the headless tool set (see
-[Linux Server Install](#linux-server-install)). Otherwise the script only manages
-config files.
+[Linux Server Install](#linux-server-install)). On Arch Linux and EndeavourOS,
+`--desktop --with-deps` installs desktop packages through pacman.
 
-Every config guards the optional tools it uses, so a missing tool degrades that feature rather than breaking the shell.
+The shell configuration guards the optional tools it uses, so a missing tool degrades that feature rather than breaking the shell.
 
 **Current shell:** `zsh`
 
@@ -59,6 +59,8 @@ git clone git@github.com:thomascit/dotfiles.git ~/Projects/dotfiles
 ~/Projects/dotfiles/setup.sh --brew   # installs your local Brewfile (not in the repo — see below)
 ~/Projects/dotfiles/setup.sh          # interactive menu
 ```
+
+**Linux desktop** — run `./setup.sh --desktop` from the checkout. See [Linux Desktop Install](#linux-desktop-install) for dependencies and local settings.
 
 **Linux server**, straight over SSH — see [Linux Server Install](#linux-server-install):
 
@@ -124,7 +126,7 @@ Environment overrides:
 | Variable | Default | Purpose |
 |---|---|---|
 | `DOTFILES_DIR` | `~/Projects/dotfiles` | where the checkout goes |
-| `DOTFILES_BRANCH` | `main` | branch to fetch |
+| `DOTFILES_BRANCH` | `main` | Branch for new SSH clones, HTTPS clones and tarballs. Existing checkouts keep their current branch. |
 
 `DOTFILES_DIR` takes precedence over everything, including the script's own
 location, so you can point a run at an alternate checkout deliberately.
@@ -141,24 +143,72 @@ The setup script stows configs, installs plugin managers, copies fonts and
 ./setup.sh --brew       # Install everything in the Brewfile
 ./setup.sh --fonts      # Install fonts from reference/fonts/
 
+# Linux desktop
+./setup.sh --desktop              # Link only hypr and noctalia
+./setup.sh --desktop --with-deps  # Install missing desktop packages via pacman
+
 # Linux server (also works on macOS)
 ./setup.sh --minimal    # Headless configs + Ranger plugins, no prompts
 
 # Both
 ./setup.sh --plugins    # Install TPM, vim-plug, Zinit and pinned Ranger plugins
 ./setup.sh --uninstall  # Remove dotfile symlinks and plugin managers
+./setup.sh --doctor     # Check the current installation without making changes
 ./setup.sh --help       # Show help and package lists
 ```
 
-Run with no flags for an interactive menu; on Linux it only offers the server
-flows. `--minimal` is the only flag that is fully non-interactive; every other
-flow prompts on `/dev/tty` and so cannot be scripted.
+Run with no flags for an interactive menu. Both `--minimal` and `--desktop`
+run without setup prompts.
+
+## Linux Desktop Install
+
+This setup uses Hyprland's Lua configuration (tested on 0.57.2) and Noctalia
+5.8.0. Plain `--desktop` requires GNU Stow and assumes you install the apps yourself.
+
+On Arch Linux or EndeavourOS with an up-to-date system, run
+`./setup.sh --desktop --with-deps` as your normal user. Setup checks for
+Git, Stow, Gitleaks, Hyprland, Noctalia, xdg-desktop-portal-hyprland,
+Ghostty, CMatrix, Python, WirePlumber, Firefox and xdg-utils. It requests
+only missing packages from configured repositories using `pacman -S --needed`.
+Review the transaction at the pacman prompt. If a package is unavailable or
+installation fails, setup stops before linking configs. No AUR helper is required.
+
+The terminal and screensaver use Ghostty. The screensaver also needs
+`cmatrix`, Python 3 and a systemd user session. The browser shortcut launches Firefox.
+`Super+Shift+F` opens your home directory in the default file manager via `xdg-open`.
+
+From the checkout, preview the links and then install them. Back up and move
+any conflicting files first. Stow leaves existing files in place on conflict.
+
+```sh
+stow -nv --no-folding hypr noctalia
+./setup.sh --desktop
+```
+
+| Live file | Purpose |
+|---|---|
+| `~/.config/hypr/hyprland.lua` | Starts Noctalia at login and defines ten persistent workspaces and [shortcuts](KEYBINDINGS.md#hyprland-and-noctalia) |
+| `~/.config/noctalia/idle.toml` | Starts the screensaver after 5 minutes and turns the display off after 15 minutes |
+| `~/.config/noctalia/screensaver.sh` | Runs transparent fullscreen CMatrix without locking the session |
+| `~/.config/noctalia/desktop.toml` | Shared Dracula theme, bar, workspace colors, media controls and smart dock |
+
+Hyprland uses each display's preferred mode and automatic placement. Set your
+wallpaper, weather location and monitor-specific widgets in Noctalia on each
+machine. Noctalia saves UI changes in `~/.local/state/noctalia/settings.toml`.
+These local preferences override the shared defaults and survive uninstall.
+To share a change across machines, edit `desktop.toml` and remove any conflicting
+local override. Check the merged settings with
+`noctalia config export merged --credentials omit`.
+
+Start a new Hyprland session to launch Noctalia. For an already running pair,
+use `hyprctl reload` and `noctalia msg config-reload`. To remove just these
+links, run `stow -D hypr noctalia` from the repo root.
 
 ## Linux Server Install
 
 For a Debian or Ubuntu server you reach over SSH. Only things that work inside
 an SSH session are installed — no terminal emulators, fonts, GUI apps or
-clipboard tools, because all of those live on the *client* (your Mac):
+clipboard tools, because all of those live on the SSH client:
 
 ```sh
 ./setup.sh --minimal              # configs + Ranger plugins
@@ -188,7 +238,7 @@ function and tmux copy mode use **OSC 52**: an escape sequence that asks your
 *local* terminal to put text on its clipboard.
 
 ```sh
-cat ~/.ssh/id_ed25519.pub | c    # lands on your Mac's clipboard
+cat ~/.ssh/id_ed25519.pub | c    # copies to your local clipboard
 ```
 
 tmux forwards it because `tmux.conf` sets `set-clipboard on`. Ghostty and kitty
@@ -284,15 +334,17 @@ the config also falls back to `screen-256color` as a second line of defence.
 
 | Package | Description |
 |---------|-------------|
-| `alacritty` | Terminal emulator with Dracula theme (macOS) |
+| `alacritty` | Terminal emulator with Dracula theme |
 | `atuin` | Shell history sync and search |
 | `bash` / `zsh` / `fish` | Shells with VI mode, Starship prompt, Zoxide, shared aliases |
 | `bat` | Syntax-highlighted file viewer (invoke `bat` or `batcat`; `cat` is unchanged) |
 | `btop` | Resource monitor |
 | `eza` | Modern ls replacement with icons and Git status |
-| `ghostty` | Fast GPU-accelerated terminal (macOS) |
-| `kitty` | GPU-based terminal emulator (macOS) |
+| `ghostty` | Fast GPU-accelerated terminal |
+| `hypr` | Hyprland Lua configuration and desktop shortcuts |
+| `kitty` | GPU-based terminal emulator |
 | `lazygit` | Terminal UI for Git |
+| `noctalia` | Desktop shell, bar, dock and idle behaviors |
 | `ranger` | Terminal file manager with Dracula colors and Vim-style navigation |
 | `starship` | Fast, customizable shell prompt |
 | `superfile` | Modern terminal file manager (`spf`) with Dracula theme |
@@ -314,21 +366,33 @@ Dracula across the board — vim, fish, tmux, terminals, ranger, fzf. See https:
 
 ## Fonts
 
-JetBrainsMono Nerd Font is included at `reference/fonts/`. Install with:
+Install JetBrainsMono Nerd Font on the machine running your terminal.
+SSH hosts use the client’s fonts.
+
+- **macOS** — `./setup.sh --fonts` copies the bundled font into `~/Library/Fonts`.
+- **Arch Linux and EndeavourOS** — `sudo pacman -S --needed ttf-jetbrains-mono-nerd` installs the font family.
+- **Other Linux desktops** — copy the bundled Mono face into your user font directory.
 
 ```sh
-./setup.sh --fonts
+mkdir -p ~/.local/share/fonts
+cp reference/fonts/JetBrainsMonoNerdFontMono-Regular.ttf ~/.local/share/fonts/
+fc-cache -f ~/.local/share/fonts
 ```
 
-Terminal configs (alacritty, ghostty, kitty) are pre-configured to use this font.
-Servers need no fonts: over SSH, glyphs are drawn by your local terminal.
+Alacritty and Kitty request `JetBrainsMono Nerd Font Mono`. Ghostty requests
+`JetBrainsMono Nerd Font`. If you installed only the bundled face, select
+`JetBrainsMono Nerd Font Mono` in Ghostty.
 
 ## Plugin Managers
 
+Use `./setup.sh --plugins` or the macOS full install while online. Zsh and
+Vim skip missing plugins at startup. Rerun `--plugins` after adding a Zsh
+plugin or recovering from an interrupted download.
+
 | Tool | Manager | Notes |
 |------|---------|-------|
-| Vim | vim-plug | Run `:PlugInstall` on first launch |
-| Zsh | Zinit | Bootstraps automatically on first shell start |
+| Vim | vim-plug | Run `:PlugInstall` in Vim to fetch missing plugins |
+| Zsh | Zinit | Setup installs the plugins listed in `zsh/.config/zsh/plugins.zsh` |
 | Tmux | TPM | Press `<prefix>+I` to install plugins after first launch |
 | Ranger | Pinned Git clones | devicons2, fzf-filter, zoxide and archives; installed by full / server install / `--plugins` |
 
@@ -376,7 +440,8 @@ safety and overwrite behavior depend on the external archiver, not a sandbox.
 
 See [`KEYBINDINGS.md`](KEYBINDINGS.md) for a full reference of all custom keybindings across every tool.
 
-Quick per-tool references:
+- [Package manager shortcuts](KEYBINDINGS.md#package-manager-shortcuts) — interactive installs and removals in Bash, Zsh and Fish
+- [Hyprland and Noctalia](KEYBINDINGS.md#hyprland-and-noctalia) — workspaces, media controls and the screensaver
 - [`tmux/TMUX.md`](tmux/TMUX.md) — Tmux prefix bindings and shell aliases
 - [`zsh/ZSH.md`](zsh/ZSH.md) — Zsh aliases, functions, and plugins
 
@@ -392,13 +457,39 @@ Options:
 - **Remove plugins only**: Remove TPM, vim-plug, Zinit
 - **Remove wrappers only**: Remove `.bashrc`, `.zshrc`, `.vimrc` from `$HOME`
 
+Setup leaves existing symlinks at these three paths untouched, including
+dangling links. It backs up regular files before installing wrappers.
+Uninstall removes a wrapper only when it matches the copy in the checkout
+and restores the original regular `.backup` file when available.
+
+## Installation health
+
+Run `./setup.sh --doctor` to check linked packages in this checkout. It
+recognizes Stow directory links and individual file links. Use a profile to
+catch entirely missing packages too.
+
+```sh
+./setup.sh --doctor --minimal  # Check the full headless package set
+./setup.sh --doctor --desktop  # Check Hyprland and Noctalia
+```
+
+The doctor runs offline without installing packages or reloading the desktop.
+Missing Stow, missing package directories in a requested profile, incorrect
+links and syntax errors return a nonzero exit status. It checks shell scripts,
+Lua and TOML when their parsers are installed (Python 3.11+ for TOML).
+Optional commands, wrapper differences, skipped checks and Git hook issues
+are informational. Syntax checks do not validate application-specific settings.
+
 ## Troubleshooting
 
 **Stow conflicts with existing files?**
-Stow will refuse to create a symlink if a real file already exists at the target. Back it up and remove it first:
+Setup checks each package group together. A missing package or link conflict
+stops setup with a nonzero exit status. Previously completed groups stay in
+place. Move the conflicting file or directory to a safe backup location,
+then rerun the same setup command. For example, for a server install:
 ```sh
 mv ~/.config/vim ~/.config/vim.bak
-stow -R vim
+./setup.sh --minimal
 ```
 
 **Ignore rules not taking effect?**
@@ -424,16 +515,30 @@ stow -D vim && stow vim
 ```
 
 **Fonts not showing in terminals?**
-Run `./setup.sh --fonts` then restart the terminal. Fonts install to `~/Library/Fonts`.
+Follow the [font instructions](#fonts) for the machine running your terminal, then restart the terminal.
 
 **TPM plugins not loading?**
 Start tmux and press `<prefix>+I` to install plugins. The prefix is `Ctrl+Space`.
+
+## Regression tests
+
+[GitHub Actions](.github/workflows/regression.yml) checks workflow and config
+syntax and runs every `tests/*.sh` script on pushes and pull requests. The job
+uses an Arch Linux container. It tests installer behavior in temporary homes
+and uses a fake pacman for the desktop dependency tests.
+
+To run the same suites locally on Linux, install Bash, Git, GNU Stow, Gitleaks,
+Fish, Zsh and Vim, then run the following loop from the repo root.
+
+```sh
+(set -e; for suite in tests/*.sh; do bash "$suite"; done)
+```
 
 ## Secret Scanning
 
 A `pre-commit` hook in `.githooks/` runs [gitleaks](https://github.com/gitleaks/gitleaks) against staged changes to catch accidentally committed secrets.
 
-Activate the hook (the setup script does this automatically):
+The `--desktop`, `--full` and `--custom` installs enable the hook in Git checkouts unless a different hooks path is configured. To activate it manually for this checkout, run
 
 ```sh
 git config core.hooksPath .githooks
@@ -442,7 +547,8 @@ git config core.hooksPath .githooks
 Install the scanner:
 
 ```sh
-brew install gitleaks   # already in the Brewfile
+brew install gitleaks       # macOS
+sudo pacman -S gitleaks     # Arch Linux
 ```
 
 If `gitleaks` is not on `PATH`, the hook prints a warning and lets the commit proceed. Bypass entirely (not recommended) with `git commit --no-verify`.

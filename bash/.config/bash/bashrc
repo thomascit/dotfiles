@@ -25,7 +25,6 @@ export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
 export EZA_CONFIG_DIR="$HOME/.config/eza"
 export TERMINAL="ghostty"
 export EDITOR="vim"
-export LAZYGIT_NEW_DIR_FILE="$HOME/.lazygit/newdir"
 
 # ssh-agent (systemd user socket, Linux servers)
 # Debian/systemd ships a socket-activated agent (ssh-agent.socket, enabled by
@@ -62,7 +61,7 @@ export FZF_DEFAULT_OPTS='--color=border:#44475a --color=fg:#f8f8f2,bg:#282a36,hl
 # Reload this bash config (bash-scoped; mirrors zsh `sz` and fish `sf`).
 # Defined here rather than in the shared aliases.sh so it targets ~/.bashrc,
 # not the zsh rc that `sz` reloads.
-alias sb="source $HOME/.bashrc"
+alias sb='source "$HOME/.bashrc"'
 
 # Disable: Greeting (.hushlogin is a macOS login-banner mechanism)
 if [[ "$OSTYPE" == "darwin"* ]]; then
@@ -94,19 +93,3 @@ fi
 
 # Enable: Zoxide
 command -v zoxide &>/dev/null && eval "$(zoxide init bash)"
-
-# Lazygit wrapper function
-lg()
-{
-    export LAZYGIT_NEW_DIR_FILE=~/.lazygit/newdir
-
-    lazygit "$@"
-
-    if [ -f $LAZYGIT_NEW_DIR_FILE ]; then
-            cd "$(cat $LAZYGIT_NEW_DIR_FILE)"
-            rm -f $LAZYGIT_NEW_DIR_FILE > /dev/null
-    fi
-}
-
-# Extras
-# echo $(basename "$STARSHIP_SHELL") | figlet | lolcat --animate --speed 100

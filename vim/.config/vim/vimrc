@@ -69,7 +69,7 @@ let mapleader = " "           " Set leader key to space
 set timeoutlen=500            " Show the leader guide after 0.5s (also affects other mappings)
 
 " One group for every autocmd in this file. `autocmd!` clears it first, so
-" re-sourcing (e.g. the PlugInstall autocmd below) cannot stack duplicates.
+" re-sourcing cannot stack duplicates.
 augroup vimrc
   autocmd!
 augroup END
@@ -123,23 +123,12 @@ let &t_SI = "\e[6 q"   " Enter Insert: I-beam
 let &t_SR = "\e[4 q"   " Enter Replace: underline
 let &t_EI = "\e[2 q"   " Exit Insert/Replace: block
 
-" Install vim-plug if not found (needs curl and network access)
-" Timeouts bound the attempt: this runs on every start while plug.vim is
-" missing, and an offline host with filtered egress would otherwise hang Vim.
-if empty(glob('~/.vim/autoload/plug.vim')) && executable('curl')
-  silent !curl -fLo ~/.vim/autoload/plug.vim --create-dirs --connect-timeout 5 --max-time 20
-    \ https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-endif
-
-" Only load the plugin block if vim-plug is actually present. Without this
-" guard a failed/skipped install makes `plug#begin()` throw E117 on every
-" startup, and the g:plugs autocmd below throws E121.
-if !empty(glob('~/.vim/autoload/plug.vim'))
-  " Run PlugInstall if there are missing plugins
-  autocmd vimrc VimEnter * if exists('g:plugs') && len(filter(values(g:plugs), '!isdirectory(v:val.dir)'))
-    \ | PlugInstall --sync | source $MYVIMRC
-    \ | endif
-
+" Install vim-plug via setup.sh --plugins, then run :PlugInstall explicitly.
+if filereadable(expand('~/.vim/autoload/plug.vim'))
+  " Vim can omit ~/.vim from runtimepath when started with the XDG vimrc.
+  if !exists('*plug#begin') && empty(globpath(&runtimepath, 'autoload/plug.vim'))
+    source ~/.vim/autoload/plug.vim
+  endif
   " Plugin manager (vim-plug)
   call plug#begin()
 

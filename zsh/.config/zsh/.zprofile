@@ -62,9 +62,6 @@ else
   export ZVM_SYSTEM_CLIPBOARD_ENABLED=false
 fi
 
-# LAZYGIT Settings
-export LAZYGIT_NEW_DIR_FILE=$HOME/.lazygit/newdir
-
 # ssh-agent (systemd user socket, Linux servers)
 # Debian/systemd ships a socket-activated agent (ssh-agent.socket, enabled by
 # default) listening on $XDG_RUNTIME_DIR/openssh_agent, but only exports

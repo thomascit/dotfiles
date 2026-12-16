@@ -1,0 +1,50 @@
+[bar.default]
+center = [ "bar_time", "notifications" ]
+concave_edge_corners = false
+end = [
+    "media",
+    "audio_visualizer",
+    "network",
+    "bluetooth",
+    "volume",
+    "brightness",
+    "battery",
+    "control-center",
+    "session"
+]
+margin_edge = 10
+margin_ends = 10
+padding = 7
+radius = 0
+start = [ "launcher", "workspaces" ]
+
+[control_center.media]
+show_visualizer = false
+
+[dock]
+concave_edge_corners = false
+cross_axis_padding = 5
+enabled = true
+item_spacing = 10
+main_axis_padding = 12
+margin_edge = 10
+radius = 0
+reserve_space = false
+smart_auto_hide = true
+
+[shell]
+time_format = "{:%H:%M}"
+
+[theme]
+builtin = "Dracula"
+
+[widget]
+audio_visualizer = { bands = 24, color_1 = "#BD93F9", color_2 = "#FF79C6", mirrored = true, show_wave = false, show_when_idle = false, type = "audio_visualizer", width = 100 }
+bar_time = { format = "{:%I:%M %p}", type = "clock" }
+bluetooth = { hide_when_adapter_off = false, hide_when_no_connected_device = false, show_label = false, type = "bluetooth" }
+network = { show_label = false, type = "network" }
+volume = { show_glyph = true, show_label = false, type = "volume" }
+workspaces = { active_pill_size = 1.0, capsule_radius = 0, empty_color = "#6272A4", focused_color = "#F1FA8C", occupied_color = "#50FA7B", show_icons = false, type = "workspaces", urgent_color = "#FF5555" }
+
+    [widget.media]
+    max_length = 500

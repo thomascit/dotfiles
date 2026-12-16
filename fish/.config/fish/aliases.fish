@@ -1,13 +1,12 @@
 # ─────────────────────────────────────────────
 # Clipboard
 # ─────────────────────────────────────────────
-for retired in fc yc df cat p40 p50 p20 y work rest hyc pi yi pri pu yu pru dnfi dnfu
+for retired in fc yc df cat p40 p50 p20 y work rest hyc
     functions -e $retired
 end
-# macOS: pbcopy. Anywhere else (a Linux server over SSH): OSC 52, an escape
-# sequence asking the *client* terminal to set its clipboard, so no display or
-# xclip is needed. tmux forwards it (set-clipboard on). Terminals cap the
-# payload, typically around 100 KB. Usage: `cmd | c` or `c FILE`.
+# Use pbcopy on macOS. On Linux desktops and SSH hosts, OSC 52 asks the
+# terminal to set its clipboard. tmux forwards it (set-clipboard on).
+# Terminals typically cap the payload around 100 KB. Usage: `cmd | c` or `c FILE`.
 function c
     if test (uname) = Darwin; and command -q pbcopy
         cat $argv | command pbcopy
@@ -70,10 +69,27 @@ alias buc "brew list --cask | fzf --multi --preview 'brew info --cask {1}' | xar
 alias bup "brew update && brew upgrade -g"
 
 # ─────────────────────────────────────────────
-# APT (Debian/Ubuntu servers)
+# Pacman (Arch)
+# ─────────────────────────────────────────────
+alias pi "pacman -Slq | fzf --multi --preview 'pacman -Si {1}' | xargs -ro sudo pacman -S"
+alias yi "yay -Slq | fzf --multi --preview 'yay -Si {1}' | xargs -ro yay -S"
+alias pri "paru -Slq 2>/dev/null | grep -a '^[a-zA-Z0-9._+-]*\$' | fzf --multi --preview 'paru -Si {1}' | xargs -ro paru -S"
+alias pu "pacman -Qq | fzf --multi --preview 'pacman -Qi {1}' | xargs -ro sudo pacman -Rns"
+alias yu "yay -Qq | fzf --multi --preview 'yay -Qi {1}' | xargs -ro yay -Rns"
+alias pru "paru -Qq | fzf --multi --preview 'paru -Qi {1}' | xargs -ro paru -Rns"
+
+# ─────────────────────────────────────────────
+# APT (Debian/Ubuntu)
 # ─────────────────────────────────────────────
 alias ai "apt-cache pkgnames | fzf --multi --preview 'apt-cache show {1}' | xargs -ro sudo apt install"
 alias au "dpkg --get-selections | grep -v deinstall | cut -f1 | fzf --multi --preview 'apt-cache show {1}' | xargs -ro sudo apt remove"
+
+# ─────────────────────────────────────────────
+# DNF (Fedora/RHEL)
+# ─────────────────────────────────────────────
+alias dnfi "dnf repoquery --available -y --qf '%{name}\n' 2>/dev/null | fzf --multi --preview 'dnf info {1}' | xargs -ro sudo dnf install"
+# Note: not 'du' — that shadows the disk-usage command.
+alias dnfu "dnf repoquery --installed --qf '%{name}\n' 2>/dev/null | fzf --multi --preview 'dnf info {1}' | xargs -ro sudo dnf remove"
 
 # ─────────────────────────────────────────────
 # LS/FS
@@ -96,9 +112,9 @@ end
 # ─────────────────────────────────────────────
 # Source Shells
 # ─────────────────────────────────────────────
-alias sf "source $HOME/.config/fish/config.fish"
+alias sf 'source "$HOME/.config/fish/config.fish"'
 # Add SSH keys to the already-running agent (launchd on macOS, systemd
-# ssh-agent.socket on a Linux server); SSH_AUTH_SOCK is exported in variables.fish. Not piped to
+# ssh-agent.socket on Linux); SSH_AUTH_SOCK is exported in variables.fish. Not piped to
 # /dev/null: ssh-add prompts for the key passphrase on stderr.
 alias sa "ssh-add ~/.ssh/id_ed25519"
 
@@ -152,6 +168,10 @@ end
 # s — fzf over the running sessions.
 # Shell twin of tmux's `prefix + s`.
 function s
+    if not command -q fzf
+        echo "s: fzf not found" >&2
+        return 1
+    end
     set -l picked (
         tmux list-sessions -F '#S' 2>/dev/null \
             | fzf --no-sort --height 40% --reverse --border \
@@ -197,7 +217,7 @@ function pn
         echo "pn: $dir already exists" >&2
     else
         mkdir -p -- "$dir"; or return 1
-        git init -q -- "$dir"
+        git init -q -- "$dir"; or return 1
     end
     cd -- "$dir"
 end

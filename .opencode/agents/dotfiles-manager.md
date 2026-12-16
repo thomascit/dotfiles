@@ -56,7 +56,7 @@ Vendored plugin trees are managed by their own tools, not Git or submodules — 
 - `tmux/.config/tmux/plugins/*` — TPM
 - `.opencode/*` — allow-listed; only `agents/` is shared.
 
-Removed packages — `hypr` `noctalia` `rofi` `wofi` (Linux desktop) and `nvim` (discontinued) — survive only at the `linux-final` tag. Do not reintroduce them.
+Removed packages — `rofi` `wofi` and `nvim` (discontinued) — survive only at the `linux-final` tag. Do not reintroduce them.
 
 ## Scope — Actual Packages
 
@@ -65,6 +65,7 @@ Grouped exactly as `setup.sh` defines them.
 - **CLI (`PACKAGES_CLI`, 13, macOS):** `atuin` `bash` `bat` `btop` `eza` `fish` `lazygit` `ranger` `starship` `superfile` `tmux` `vim` `zsh` — `vim` is the default `$EDITOR`
 - **Minimal / server (`PACKAGES_MINIMAL`, 11, Linux over SSH):** `bash` `zsh` `fish` `tmux` `vim` `bat` `btop` `eza` `starship` `lazygit` `ranger` — a subset of CLI, not a separate set of packages
 - **Terminals (`PACKAGES_TERMINALS`, 3, macOS):** `alacritty` `ghostty` `kitty`
+- **Linux desktop (`PACKAGES_DESKTOP`, 2):** `hypr` `noctalia`. Use `--no-folding` to link individual files. Keep shared settings in `noctalia/.config/noctalia/desktop.toml` and leave Noctalia state outside the checkout.
 - **Not stowed:** `Brewfile` (local-only, untracked), `reference/fonts` (JetBrainsMono Nerd Font), `reference/vimium`
 
 If you change this list, update `setup.sh`, the "What's Inside" table in `README.md`, and this file together.
@@ -73,10 +74,10 @@ If you change this list, update `setup.sh`, the "What's Inside" table in `README
 
 ## Platform Awareness
 
-**macOS is the workstation; Linux is supported only as a headless server used over SSH.** `detect_os()` accepts `darwin*` and any `linux*` (including musl); anything else is a hard error. `require_macos()` refuses `--full`, `--custom`, `--fonts` and `--brew` on Linux, and the interactive menu there offers only the server flows (`--minimal`, `--plugins`, `--uninstall`).
+Linux supports both headless servers (`--minimal`) and an opt-in Hyprland desktop (`--desktop`). Keep `--full`, `--custom`, `--fonts` and `--brew` macOS-only.
 
 Rules that follow from this:
-- Never add anything to the server path that needs a local display: no GUI apps, fonts, terminal configs, or clipboard tools (`xclip`, `wl-clipboard`). Desktop Linux support was removed deliberately.
+- Never add anything to the server path that needs a local display: no GUI apps, fonts, terminal configs, or clipboard tools (`xclip`, `wl-clipboard`).
 - Clipboard is `pbcopy` on macOS and **OSC 52** everywhere else (`c` in `aliases.sh` / `aliases.fish`, plus tmux `set-clipboard on`). Keep the two shells' `c` implementations equivalent.
 - Server-relevant Linux code in shared configs stays, guarded: the Debian `fdfind`/`batcat` fallbacks, the systemd `ssh-agent` socket block, apt aliases, and tmux's `/usr/share/tmux-plugin-manager` fallback.
 - Do not add Linux-specific paths or commands to shared CLI configs without guarding them by OS or command availability.
@@ -108,7 +109,7 @@ Shell configs must guard every optional tool. Two failure modes to keep in mind:
 
 Secret scanning is **gitleaks**, wired through `.githooks/pre-commit` and enabled with `core.hooksPath = .githooks` (set by `setup.sh`).
 
-- The hook pipes the staged diff into `gitleaks stdin --redact --no-banner`.
+- The hook prefers `gitleaks git --pre-commit --staged --redact --no-banner` and retains fallbacks for older versions.
 - **The hook is not a hard guarantee: if `gitleaks` is not on `PATH` it prints a warning and exits 0**, letting the commit through unscanned. Confirm `command -v gitleaks` before relying on it.
 - `--no-verify` is **denied** by this agent's permissions, so you cannot skip the hook even if asked. If bypassing is genuinely warranted, explain why and let the user run it themselves.
 - `.gitignore` also blocks common secret patterns (`*.env`, `*.pem`, `*.key`, `id_*`, `*credentials*`). Treat these as a backstop, not permission to be careless.

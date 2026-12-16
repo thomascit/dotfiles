@@ -10,9 +10,11 @@
 - [Tmux](#tmux)
 - [Vim](#vim)
 - [fzf (Shell Aliases)](#fzf-shell-aliases)
+  - [Package manager shortcuts](#package-manager-shortcuts)
 - [Zsh VI Mode](#zsh-vi-mode)
 - [Fish Shell](#fish-shell)
 - [Ranger](#ranger)
+- [Hyprland and Noctalia](#hyprland-and-noctalia)
 - [Ghostty](#ghostty)
 - [Vimium (Browser)](#vimium-browser)
 
@@ -220,21 +222,33 @@ At the shell prompt, `f` opens Ranger and follows its last directory on exit
 and `oc` opens OpenCode without resuming (bash, zsh, and fish). `v` runs `$EDITOR`,
 while `e` still exits and `r` still resets the terminal.
 
-**Homebrew (macOS)**
+In all three shells, `lg` follows LazyGit’s selected directory on successful
+exit. Each session uses a separate temporary file, so two tmux panes can run
+LazyGit independently. Reload the current shell config with `sb` in Bash,
+`sz` in Zsh or `sf` in Fish.
 
-| Alias | Description |
-|---|---|
-| `bi` | Interactively install a Homebrew formula |
-| `bic` | Interactively install a Homebrew cask |
-| `bu` | Interactively uninstall a Homebrew formula |
-| `buc` | Interactively uninstall a Homebrew cask |
+### Package manager shortcuts
 
-**APT (Debian/Ubuntu servers)**
+Bash, Zsh and Fish support the same pickers. Install `fzf` and the package
+manager you want to use. Type an alias, search by package name and check the
+preview. Press **Tab** to select multiple packages, **Enter** to run the
+command or **Esc** to cancel.
 
-| Alias | Description |
-|---|---|
-| `ai` | Interactive `apt` install |
-| `au` | Interactive `apt` remove |
+| Package manager | Install | Remove | Package source |
+|---|---|---|---|
+| Pacman | `pi` | `pu` | Arch Linux and EndeavourOS repositories |
+| Yay | `yi` | `yu` | Arch repositories and AUR |
+| Paru | `pri` | `pru` | Arch repositories and AUR |
+| APT | `ai` | `au` | Debian and Ubuntu |
+| DNF | `dnfi` | `dnfu` | Fedora and RHEL systems with `dnf repoquery` |
+| Homebrew formulae | `bi` | `bu` | Formulae listed by `brew formulae` and `brew leaves` |
+| Homebrew casks | `bic` | `buc` | Available and installed casks |
+
+**Review removals carefully.** `pu`, `yu` and `pru` use `-Rns`, which also
+removes unneeded dependencies and skips saving package backup files as
+`.pacsave`. APT uses `remove`, DNF uses `remove`, and Homebrew uses `uninstall`.
+
+The [Zsh guide](zsh/ZSH.md#package-managers) also lists Homebrew maintenance commands.
 
 ---
 
@@ -245,17 +259,17 @@ while `e` still exits and `r` still resets the terminal.
 | Setting | Value | Description |
 |---|---|---|
 | `ZVM_VI_ESCAPE_BINDKEY` | `jk` | Exit insert mode with `jk` chord |
-| `ZVM_SYSTEM_CLIPBOARD_ENABLED` | `true` | System clipboard integration |
+| `ZVM_SYSTEM_CLIPBOARD_ENABLED` | `true` on macOS, `false` on Linux | System clipboard integration |
 | `ZVM_INIT_MODE` | `sourcing` | Initialise at load time so later fzf/atuin bindings are kept (set in `zshrc`) |
 
 Standard vi-mode bindings apply in both normal and insert modes.
 
-Plugins loaded via Zinit (`zsh/.config/zsh/zshrc`): `fast-syntax-highlighting`,
+Plugins listed in `zsh/.config/zsh/plugins.zsh`: `fast-syntax-highlighting`,
 `zsh-autosuggestions`, `zsh-completions`, `zsh-vi-mode`, `zsh-autopair`.
 
 Vi-mode yank/paste uses the system clipboard (`pbcopy`/`pbpaste`) on macOS only,
-set in `.zprofile`. On a Linux server over SSH it is disabled — yanks stay in
-zsh's registers; pipe to `c` to copy to your local machine via OSC 52.
+set in `.zprofile`. On Linux, yanks stay in Zsh’s registers. Pipe output to `c`
+to copy through a terminal that supports OSC 52, locally or over SSH.
 
 ---
 
@@ -305,6 +319,31 @@ and `/` remain unchanged.
 
 `Ctrl+i` is not remapped to history forward: terminals commonly send it as Tab,
 which ranger already uses for switching tabs. Use `L` to go forward instead.
+
+---
+
+## Hyprland and Noctalia
+
+> Source: `hypr/.config/hypr/hyprland.lua`
+
+Hold **Super** for every shortcut below. On most PC keyboards this is the Windows key.
+
+| Additional keys | Action |
+|---|---|
+| `Space` / `S` / `,` | Launcher / control center / settings |
+| `Shift+T` / `Shift+B` / `Shift+F` | Terminal / browser / file manager |
+| `1–9` / `0` | Switch to workspace 1–9 / 10. Add Shift to move the window there |
+| `H` / `J` / `K` / `L` | Focus left / down / up / right. Add Shift to move the window |
+| `Tab` / `Shift+S` | Toggle the scratchpad / send a window to it |
+| `F` | Toggle fullscreen across occupied regular workspaces |
+| `Shift+Space` | Toggle floating |
+| Left / right mouse drag | Move / resize a window |
+| Scroll down / up | Next / previous existing workspace |
+| `P` / `V` | Toggle pseudotiling / split direction |
+| `Right` / `Left` | Next / previous track |
+| `Up` / `Down` | Seek forward / back 10 seconds in an MPRIS player |
+| `Shift+M` | Start the Matrix screensaver |
+| `Shift+Q` / `Shift+E` | Close the window / exit Hyprland |
 
 ---
 

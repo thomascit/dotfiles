@@ -34,6 +34,9 @@ ranger/.config/ranger/plugins/ranger-archives/
 ranger/.config/ranger/plugins/__init__.py
 ranger/.config/ranger/plugins/__pycache__/
 
+# Noctalia stores machine-specific overrides and activity history here.
+/noctalia/.local/state/
+
 # Fish-specific
 fish/.config/fish/fish_variables
 fish/.config/fish/fishd.*

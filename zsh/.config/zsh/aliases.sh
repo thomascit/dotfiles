@@ -1,14 +1,13 @@
 # Remove retired definitions when this file is re-sourced in an existing shell.
-unalias c fc yc df cat p40 p50 p20 hyc pi yi pri pu yu pru dnfi dnfu 2>/dev/null || :
+unalias c fc yc df cat p40 p50 p20 hyc 2>/dev/null || :
 unset -f y work rest 2>/dev/null || :
 
 # ─────────────────────────────────────────────
 # Clipboard
 # ─────────────────────────────────────────────
-# macOS: pbcopy. Anywhere else (a Linux server over SSH): OSC 52, an escape
-# sequence asking the *client* terminal to set its clipboard, so no display or
-# xclip is needed. tmux forwards it (set-clipboard on). Terminals cap the
-# payload, typically around 100 KB. Usage: `cmd | c` or `c FILE`.
+# Use pbcopy on macOS. On Linux desktops and SSH hosts, OSC 52 asks the
+# terminal to set its clipboard. tmux forwards it (set-clipboard on).
+# Terminals typically cap the payload around 100 KB. Usage: `cmd | c` or `c FILE`.
 c() {
   if [[ "$OSTYPE" == "darwin"* ]] && command -v pbcopy >/dev/null 2>&1; then
     cat "$@" | command pbcopy
@@ -74,10 +73,27 @@ alias buc="brew list --cask | fzf --multi --preview 'brew info --cask {1}' | xar
 alias bup="brew update && brew upgrade -g"
 
 # ─────────────────────────────────────────────
-# APT (Debian/Ubuntu servers)
+# Pacman (Arch)
+# ─────────────────────────────────────────────
+alias pi="pacman -Slq | fzf --multi --preview 'pacman -Si {1}' | xargs -ro sudo pacman -S"
+alias yi="yay -Slq | fzf --multi --preview 'yay -Si {1}' | xargs -ro yay -S"
+alias pri="paru -Slq | grep -a '^[a-zA-Z0-9._+-]*\$' | fzf --multi --preview 'paru -Si {1}' | xargs -ro paru -S"
+alias pu="pacman -Qq | fzf --multi --preview 'pacman -Qi {1}' | xargs -ro sudo pacman -Rns"
+alias yu="yay -Qq | fzf --multi --preview 'yay -Qi {1}' | xargs -ro yay -Rns"
+alias pru="paru -Qq | fzf --multi --preview 'paru -Qi {1}' | xargs -ro paru -Rns"
+
+# ─────────────────────────────────────────────
+# APT (Debian/Ubuntu)
 # ─────────────────────────────────────────────
 alias ai="apt-cache pkgnames | fzf --multi --preview 'apt-cache show {1}' | xargs -ro sudo apt install"
 alias au="dpkg --get-selections | grep -v deinstall | cut -f1 | fzf --multi --preview 'apt-cache show {1}' | xargs -ro sudo apt remove"
+
+# ─────────────────────────────────────────────
+# DNF (Fedora/RHEL)
+# ─────────────────────────────────────────────
+alias dnfi='dnf repoquery --available -y --qf "%{name}\n" 2>/dev/null | fzf --multi --preview "dnf info {1}" | xargs -ro sudo dnf install'
+# Note: not 'du' — that shadows the disk-usage command.
+alias dnfu='dnf repoquery --installed --qf "%{name}\n" 2>/dev/null | fzf --multi --preview "dnf info {1}" | xargs -ro sudo dnf remove'
 
 # ─────────────────────────────────────────────
 # LS/FS
@@ -94,9 +110,11 @@ command -v trash &>/dev/null && alias rm="trash"
 # ─────────────────────────────────────────────
 # Source Shells
 # ─────────────────────────────────────────────
-alias sz="source $HOME/.config/zsh/zshrc"
+if [[ -n "${ZSH_VERSION:-}" ]]; then
+  alias sz='source "$HOME/.config/zsh/zshrc"'
+fi
 # Add SSH keys to the already-running agent (launchd on macOS, systemd
-# ssh-agent.socket on a Linux server); SSH_AUTH_SOCK is exported in .zprofile. Not piped to
+# ssh-agent.socket on Linux); SSH_AUTH_SOCK is exported in .zprofile. Not piped to
 # /dev/null: ssh-add prompts for the key passphrase on stderr.
 alias sa="ssh-add ~/.ssh/id_ed25519"
 
@@ -147,6 +165,21 @@ _tmux_goto() {
     fi
 }
 
+# Each LazyGit session gets its own directory handoff, even across tmux panes.
+lg() {
+    local dirfile dir result=0
+    dirfile=$(mktemp "${TMPDIR:-/tmp}/lazygit.XXXXXXXX") || return 1
+    LAZYGIT_NEW_DIR_FILE="$dirfile" command lazygit "$@" || result=$?
+    if [ "$result" -eq 0 ] && [ -s "$dirfile" ]; then
+        dir=$(cat "$dirfile")
+        if [ -d "$dir" ]; then
+            cd -- "$dir" || result=$?
+        fi
+    fi
+    command rm -f -- "$dirfile"
+    return "$result"
+}
+
 # s — fzf over the running sessions.
 # Shell twin of tmux's `prefix + s`.
 s() {
@@ -169,6 +202,7 @@ p() {
     [ -d "$HOME/Projects" ] || { echo "p: ~/Projects not found" >&2; return 1; }
 
     local picked dir
+    if [ -n "${ZSH_VERSION:-}" ]; then setopt localoptions nullglob; fi
     picked=$(
         for dir in "$HOME"/Projects/*; do
             [ -d "$dir" ] && printf '%s\n' "${dir##*/}"
@@ -190,7 +224,7 @@ pn() {
         echo "pn: $dir already exists" >&2
     else
         mkdir -p -- "$dir" || return 1
-        git init -q -- "$dir"
+        git init -q -- "$dir" || return 1
     fi
     cd -- "$dir"
 }

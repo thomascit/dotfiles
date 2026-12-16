@@ -1,13 +1,20 @@
-# Lazygit wrapper function
+# Each LazyGit session gets its own directory handoff, even across tmux panes.
 function lg
-    set -gx LAZYGIT_NEW_DIR_FILE ~/.lazygit/newdir
-
-    lazygit $argv
-
-    if test -f $LAZYGIT_NEW_DIR_FILE
-        cd (cat $LAZYGIT_NEW_DIR_FILE)
-        rm -f $LAZYGIT_NEW_DIR_FILE >/dev/null
+    set -l tmpdir /tmp
+    if test -n "$TMPDIR"
+        set tmpdir "$TMPDIR"
     end
+    set -lx LAZYGIT_NEW_DIR_FILE (mktemp "$tmpdir/lazygit.XXXXXXXX"); or return 1
+    command lazygit $argv
+    set -l result $status
+    if test $result -eq 0; and test -s "$LAZYGIT_NEW_DIR_FILE"
+        set -l dir (cat "$LAZYGIT_NEW_DIR_FILE")
+        if test -d "$dir"
+            cd -- "$dir"; or set result $status
+        end
+    end
+    command rm -f -- "$LAZYGIT_NEW_DIR_FILE"
+    return $result
 end
 
 # Ranger wrapper: follow the last visited directory on exit.

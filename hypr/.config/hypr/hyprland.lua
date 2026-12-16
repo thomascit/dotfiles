@@ -100,6 +100,7 @@ bind("mouse:272", d.window.drag(), { mouse = true })
 bind("mouse:273", d.window.resize(), { mouse = true })
 
 local ipc = "noctalia msg "
+hl.bind("CTRL + SHIFT + L", d.exec_cmd(ipc .. "session lock"))
 bind("Right", d.exec_cmd(ipc .. "media next"))
 bind("Left", d.exec_cmd(ipc .. "media previous"))
 -- Noctalia has no seek command. MPRIS takes a signed offset in microseconds.

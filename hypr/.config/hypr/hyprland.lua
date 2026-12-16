@@ -1,5 +1,13 @@
 -- Restored from dotfiles 82322b0
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+-- Optional per-machine display settings.
+local configDir = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+local monitorPath = configDir .. "/hypr/monitors.lua"
+local monitorFile = io.open(monitorPath, "r")
+if monitorFile then
+    monitorFile:close()
+    dofile(monitorPath)
+end
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.on("hyprland.start", function()

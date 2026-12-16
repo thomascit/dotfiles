@@ -27,7 +27,7 @@
 
 | Host | Role | What gets installed |
 |---|---|---|
-| **macOS** | Workstation | CLI configs, fonts, optional terminal configs and local Brewfile apps |
+| **macOS** | Workstation | CLI configs, fonts and optional terminal configs |
 | **Linux** | Server, used over SSH | Only headless tools: shells, tmux, vim and CLI utilities (`--minimal`) |
 | **Linux** | [Hyprland desktop](#linux-desktop-install) | Hyprland and Noctalia configs (`--desktop`) |
 
@@ -39,9 +39,7 @@ The `linux-final` tag retains the earlier rofi, wofi and Neovim configs.
 - `git` — needed only to *obtain* the repo, and only if you don't already have a
   checkout. `setup.sh` falls back to a tarball download when git is absent.
 
-Both can be installed for you — see [Bootstrap without cloning](#bootstrap-without-cloning).
-
-On macOS, tools come from the [Brewfile](#brewfile) (`./setup.sh --brew`). On a
+On macOS, install GNU Stow before running setup. On a
 Linux server, `--minimal --with-deps` apt-installs the headless tool set (see
 [Linux Server Install](#linux-server-install)). On Arch Linux and EndeavourOS,
 `--desktop --with-deps` installs desktop packages through pacman.
@@ -55,8 +53,8 @@ The shell configuration guards the optional tools it uses, so a missing tool deg
 **macOS** (install [Homebrew](https://brew.sh) first):
 
 ```sh
+brew install stow git
 git clone git@github.com:thomascit/dotfiles.git ~/Projects/dotfiles
-~/Projects/dotfiles/setup.sh --brew   # installs your local Brewfile (not in the repo — see below)
 ~/Projects/dotfiles/setup.sh          # interactive menu
 ```
 
@@ -68,29 +66,6 @@ git clone git@github.com:thomascit/dotfiles.git ~/Projects/dotfiles
 curl -fsSL https://raw.githubusercontent.com/thomascit/dotfiles/main/setup.sh \
   | bash -s -- --minimal --with-deps
 ```
-
-## Brewfile
-
-`Brewfile` is a snapshot of everything Homebrew manages on the Mac — taps,
-formulae, casks, VS Code extensions and global npm packages — produced by
-[`brew bundle`](https://docs.brew.sh/Brew-Bundle-and-Brewfile).
-
-It is **local-only**: `/Brewfile` is git-ignored and was purged from history, so
-the public repo does not publish the app list. A fresh clone has no Brewfile —
-copy it over from another Mac (or run `brew bundle dump` there) into the repo
-root before `./setup.sh --brew`, which otherwise skips with a warning.
-
-```sh
-./setup.sh --brew              # install everything in it
-brew bundle check              # is anything missing?
-brew bundle dump --force       # refresh it after installing something
-brew bundle cleanup            # list what is installed but NOT in it
-brew bundle cleanup --force    # ...and uninstall those
-```
-
-Run `brew bundle` commands from the repo root (or pass `--file=Brewfile`).
-Re-dump after `brew install` so the file stays the source of truth. There is
-nothing to commit — back it up some other way if you need it on another Mac.
 
 ### Bootstrap without cloning
 
@@ -119,7 +94,7 @@ How the repo is obtained, in order — whichever works first wins:
 | Tarball | curl or wget, and tar | plain directory, no `.git` |
 
 So a box with no SSH key still works, and a box with no git at all still works.
-A tarball install cannot `git pull`, so re-run the bootstrap to update it.
+Setup reuses an existing tarball install. To update it, move the old directory aside and bootstrap again at the same path.
 
 Environment overrides:
 
@@ -133,14 +108,14 @@ location, so you can point a run at an alternate checkout deliberately.
 
 ## Setup Script
 
-The setup script stows configs, installs plugin managers, copies fonts and
-(on macOS) installs the Brewfile.
+Setup stows configs, installs plugin managers and copies fonts. Custom installs
+offer wrappers only for the selected Bash, Zsh and Vim packages. On macOS,
+setup can install Atuin through Homebrew if it is missing.
 
 ```sh
 # macOS only — refused on Linux
-./setup.sh --full       # Brewfile (asks) + all CLI configs + plugin managers + fonts
+./setup.sh --full       # all CLI configs + plugin managers + fonts
 ./setup.sh --custom     # Select specific packages to stow
-./setup.sh --brew       # Install everything in the Brewfile
 ./setup.sh --fonts      # Install fonts from reference/fonts/
 
 # Linux desktop
@@ -355,7 +330,6 @@ the config also falls back to `screen-256color` as a second line of defence.
 
 | File | Description |
 |------|-------------|
-| `Brewfile` | Homebrew manifest — local-only, git-ignored; see [Brewfile](#brewfile) |
 | `reference/fonts/` | JetBrainsMono Nerd Font |
 | `reference/vimium/` | Vimium browser extension settings (Dracula theme + custom keymaps) |
 

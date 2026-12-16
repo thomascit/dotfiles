@@ -7,7 +7,7 @@ userstate.cbor
 todo.md
 test.md
 
-# Homebrew manifest: kept locally for setup.sh --brew, not published.
+# Keep local Homebrew snapshots private.
 /Brewfile
 
 # opencode: share agent definitions, ignore local state.

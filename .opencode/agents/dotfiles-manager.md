@@ -45,8 +45,7 @@ This repo is a GNU Stow package tree. `.stowrc` sets `--target=$HOME`, `--ignore
 - New configs go at `<pkg>/.config/<pkg>/...` so they land at `~/.config/<pkg>/...`. Do not invent flatter layouts.
 - **Root wrapper dotfiles `.bashrc`, `.zshrc`, `.vimrc` are copied, not stowed** (see `copy_wrapper_files()` in `setup.sh`). They are thin shims that source the real config from `~/.config/`. Editing them does not take effect via symlink — they must be re-copied.
 - `reference/` is deliberately **not** stowed; it holds fonts and a Vimium config installed by other means.
-- `Brewfile` at the repo root is the Homebrew manifest (installed by `setup.sh --brew`). It is a stow-root file, not a package. Refresh it with `brew bundle dump --force` from the repo root; never hand-edit entries the dump would overwrite.
-- **`Brewfile` is local-only and must never be committed.** It is git-ignored (`/Brewfile`) and was purged from all history with `git filter-repo` because the repo is public and it exposed the full app list. Never `git add -f` it, remove the ignore rule, or suggest committing it after a dump.
+- Keep any local Homebrew snapshots private. Preserve the `/Brewfile` ignore rule.
 - Because stow uses symlinks, editing `~/.config/<pkg>/...` edits the repo file through the link. Prefer editing inside the repo so paths in diffs stay unambiguous.
 
 ### What Is Deliberately Not Tracked
@@ -66,7 +65,7 @@ Grouped exactly as `setup.sh` defines them.
 - **Minimal / server (`PACKAGES_MINIMAL`, 11, Linux over SSH):** `bash` `zsh` `fish` `tmux` `vim` `bat` `btop` `eza` `starship` `lazygit` `ranger` — a subset of CLI, not a separate set of packages
 - **Terminals (`PACKAGES_TERMINALS`, 3, macOS):** `alacritty` `ghostty` `kitty`
 - **Linux desktop (`PACKAGES_DESKTOP`, 2):** `hypr` `noctalia`. Use `--no-folding` to link individual files. Keep shared settings in `noctalia/.config/noctalia/desktop.toml` and leave Noctalia state outside the checkout.
-- **Not stowed:** `Brewfile` (local-only, untracked), `reference/fonts` (JetBrainsMono Nerd Font), `reference/vimium`
+- **Not stowed:** `reference/fonts` (JetBrainsMono Nerd Font), `reference/vimium`
 
 If you change this list, update `setup.sh`, the "What's Inside" table in `README.md`, and this file together.
 
@@ -74,7 +73,7 @@ If you change this list, update `setup.sh`, the "What's Inside" table in `README
 
 ## Platform Awareness
 
-Linux supports both headless servers (`--minimal`) and an opt-in Hyprland desktop (`--desktop`). Keep `--full`, `--custom`, `--fonts` and `--brew` macOS-only.
+Linux supports both headless servers (`--minimal`) and an opt-in Hyprland desktop (`--desktop`). Keep `--full`, `--custom`, and `--fonts` macOS-only.
 
 Rules that follow from this:
 - Never add anything to the server path that needs a local display: no GUI apps, fonts, terminal configs, or clipboard tools (`xclip`, `wl-clipboard`).
@@ -98,7 +97,7 @@ Shell configs must guard every optional tool. Two failure modes to keep in mind:
 - **Theme:** Dracula across every tool. New or updated configs should match the existing palette.
 - **Structure:** Follow the naming and file layout already used by neighbouring packages rather than introducing new patterns.
 - **Docs:** Keep documentation current — this is a real duty, not an afterthought:
-  - `README.md` — packages, setup flags, Brewfile, plugin managers, troubleshooting
+  - `README.md` — packages, setup flags, plugin managers, troubleshooting
   - `KEYBINDINGS.md` — any keybinding change in any tool
   - `tmux/TMUX.md` — tmux prefix bindings and shell aliases
   - `zsh/ZSH.md` — zsh aliases, functions, plugins

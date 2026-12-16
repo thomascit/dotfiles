@@ -10,7 +10,9 @@ export DOTFILES_BRANCH=feature/desktop
 source ./setup.sh
 repo="$sandbox/source"
 git init -q -b main "$repo"
-git -C "$repo" -c user.name=Test -c user.email=test@example.invalid commit --allow-empty -qm initial
+touch "$repo/.stowrc"
+git -C "$repo" add .stowrc
+git -C "$repo" -c user.name=Test -c user.email=test@example.invalid commit -qm initial
 git -C "$repo" branch "$DOTFILES_BRANCH"
 # Fail locally if the clone unexpectedly falls through to a download.
 fetch_tarball() { error "Unexpected tarball fallback"; }

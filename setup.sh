@@ -174,12 +174,14 @@ create_xdg_dirs() {
 # path used when bootstrapping a bare host. The result is a plain directory
 # with no .git, which is fine for stow (it only needs the files to stay put)
 # but means updates have to be re-fetched rather than pulled.
-fetch_tarball() {
-  local tmp_tar tmp_dir
-  tmp_tar="$(mktemp -t dotfiles-tarball.XXXXXX)"
-  tmp_dir="$(mktemp -d -t dotfiles-extract.XXXXXX)"
-  # shellcheck disable=SC2064  # expand now: these paths must not change later
-  trap "rm -rf '$tmp_tar' '$tmp_dir'" RETURN
+fetch_tarball() (
+  # Stage beside the destination so a failed extraction never becomes a checkout.
+  local stage tmp_tar tmp_dir
+  stage=$(mktemp -d "$(dirname "$DOTFILES_DIR")/.dotfiles.XXXXXX") || return 1
+  trap 'rm -rf "$stage"' EXIT
+  tmp_tar="$stage/archive.tar.gz"
+  tmp_dir="$stage/tree"
+  mkdir "$tmp_dir" || return 1
 
   info "Downloading $DOTFILES_TARBALL"
   if command_exists curl; then
@@ -203,24 +205,30 @@ fetch_tarball() {
   fi
 
   # GitHub tarballs contain a single <repo>-<ref> top-level directory;
-  # --strip-components=1 drops it so files land directly in DOTFILES_DIR.
-  mkdir -p "$DOTFILES_DIR"
-  if ! tar -xzf "$tmp_tar" -C "$DOTFILES_DIR" --strip-components=1; then
+  # --strip-components=1 drops it from the staged tree.
+  if ! tar -xzf "$tmp_tar" -C "$tmp_dir" --strip-components=1; then
     warn "Failed to unpack tarball"
     return 1
   fi
 
   # Sanity check: a valid checkout always has .stowrc at its root.
-  if [[ ! -f "$DOTFILES_DIR/.stowrc" ]]; then
+  if [[ ! -f "$tmp_dir/.stowrc" ]]; then
     warn "Unpacked tree does not look like the dotfiles repo (.stowrc missing)"
     return 1
   fi
 
-  return 0
+  [[ ! -e "$DOTFILES_DIR" && ! -L "$DOTFILES_DIR" ]] || return 1
+  mv "$tmp_dir" "$DOTFILES_DIR"
+)
+
+validate_checkout() {
+  [[ -f "$DOTFILES_DIR/.stowrc" ]] ||
+    error "Missing .stowrc in $DOTFILES_DIR. Check DOTFILES_DIR or move the incomplete checkout aside and retry."
 }
 
 fetch_dotfiles() {
-  if [[ -d "$DOTFILES_DIR" ]]; then
+  if [[ -e "$DOTFILES_DIR" || -L "$DOTFILES_DIR" ]]; then
+    validate_checkout
     success "Dotfiles already at $DOTFILES_DIR"
 
     # A tarball checkout has no .git, so there is nothing to pull.
@@ -635,34 +643,6 @@ install_atuin() {
   fi
 }
 
-# Install everything recorded in the Brewfile (formulae, casks, taps, VS Code
-# extensions). Homebrew itself is not installed automatically: that is a
-# curl|bash installer, which this script deliberately never runs for you.
-# Refresh the Brewfile after installing something: brew bundle dump --force
-install_brew_bundle() {
-  local brewfile="$DOTFILES_DIR/Brewfile"
-
-  if [[ ! -f "$brewfile" ]]; then
-    warn "No Brewfile at $brewfile — skipping"
-    return
-  fi
-
-  if ! command_exists brew; then
-    warn "Homebrew is not installed — skipping Brewfile"
-    info "Install it from https://brew.sh, then re-run: setup.sh --brew"
-    return
-  fi
-
-  info "Installing from $brewfile (this can take a while)..."
-  # Guarded: one failing entry (e.g. a vscode extension without the `code`
-  # CLI) must not abort the rest of the install under set -e.
-  if brew bundle install --file="$brewfile"; then
-    success "Brewfile installed"
-  else
-    warn "Some Brewfile entries failed — see output above (check with: brew bundle check --file=\"$brewfile\")"
-  fi
-}
-
 remove_plugin_managers() {
   info "Removing plugin managers..."
 
@@ -699,9 +679,11 @@ install_fonts() {
   local dest="$HOME/Library/Fonts"
 
   mkdir -p "$dest"
-  # Single pass matching both TrueType and OpenType fonts.
-  # The `+` terminator batches files into fewer cp invocations than `\;`.
-  find "$fonts_dir" \( -name "*.ttf" -o -name "*.otf" \) -exec cp {} "$dest/" +
+  find "$fonts_dir" -type f \( -name "*.ttf" -o -name "*.otf" \) -exec sh -c '
+    dest=$1
+    shift
+    cp "$@" "$dest/"
+  ' sh "$dest" {} +
 
   success "Fonts installed to $dest"
 }
@@ -785,11 +767,6 @@ run_full_install() {
   clone_dotfiles
   configure_git_hooks
 
-  echo ""
-  prompt "Install Homebrew packages from the Brewfile first? (y/n)"
-  read_input ans_brew
-  [[ "$ans_brew" =~ ^[Yy]$ ]] && install_brew_bundle
-
   stow_packages "$PACKAGES_CLI"
   copy_wrapper_files
   install_atuin
@@ -829,10 +806,20 @@ run_custom_install() {
 
   stow_packages "$SELECTED_PACKAGES"
 
-  echo ""
-  prompt "Copy wrapper files (.bashrc, .zshrc, .vimrc) to \$HOME? (y/n)"
-  read_input ans_wrap
-  [[ "$ans_wrap" =~ ^[Yy]$ ]] && copy_wrapper_files
+  local WRAPPER_FILES="" package
+  local -a selected
+  read -r -a selected <<< "$SELECTED_PACKAGES"
+  for package in "${selected[@]}"; do
+    case "$package" in
+      bash|zsh|vim) WRAPPER_FILES="${WRAPPER_FILES:+$WRAPPER_FILES }.${package}rc" ;;
+    esac
+  done
+  if [[ -n "$WRAPPER_FILES" ]]; then
+    echo ""
+    prompt "Copy $WRAPPER_FILES to \$HOME? (y/n)"
+    read_input ans_wrap
+    [[ "$ans_wrap" =~ ^[Yy]$ ]] && copy_wrapper_files
+  fi
 
   success "Custom installation complete!"
 }
@@ -853,18 +840,15 @@ run_fonts_only() {
   install_fonts
 }
 
-run_brew_only() {
-  clone_dotfiles
-  install_brew_bundle
-}
-
 run_desktop_install() {
   [[ "$OS" == linux ]] || error "--desktop requires Linux"
   if [[ "${WITH_DEPS:-0}" == 1 ]]; then
     install_desktop_deps
   fi
   ensure_prereqs
-  if [[ ! -d "$DOTFILES_DIR" ]]; then
+  if [[ -d "$DOTFILES_DIR" ]]; then
+    validate_checkout
+  else
     fetch_dotfiles
   fi
   # Keep real directories for Noctalia caches and other machine-local state.
@@ -890,9 +874,10 @@ run_uninstall() {
     prompt "This will remove all dotfile symlinks and plugin managers. Continue? (y/n)"
     read_input confirm
     if [[ "$confirm" =~ ^[Yy]$ ]]; then
+      # TPM may live inside a folded tmux link that unstow removes.
+      remove_plugin_managers
       unstow_packages "$PACKAGES_CLI $PACKAGES_TERMINALS ${PACKAGES_DESKTOP[*]}"
       remove_wrapper_files
-      remove_plugin_managers
       success "Full uninstall complete!"
     else
       info "Cancelled"
@@ -955,13 +940,12 @@ show_menu() {
   echo ""
   echo -e "${CYAN}Options:${NC}"
   if [[ "$OS" == "macos" ]]; then
-    echo "  1) Full install (Brewfile? + CLI + wrappers + plugin managers + fonts)"
+    echo "  1) Full install (CLI + wrappers + plugin managers + fonts)"
     echo "  2) Custom install (select packages)"
-    echo "  3) Install Homebrew packages from Brewfile"
-    echo "  4) Install plugin managers and Ranger plugins (TPM, vim-plug, Zinit)"
-    echo "  5) Install fonts only"
-    echo "  6) Uninstall"
-    echo "  7) Exit"
+    echo "  3) Install plugin managers and Ranger plugins (TPM, vim-plug, Zinit)"
+    echo "  4) Install fonts only"
+    echo "  5) Uninstall"
+    echo "  6) Exit"
   else
     echo "  1) Server install (headless configs + Ranger plugins)"
     echo "  2) Server install + apt dependencies (needs root or sudo)"
@@ -981,16 +965,15 @@ run_menu() {
   while true; do
     show_menu
     if [[ "$OS" == "macos" ]]; then
-      prompt "Select an option [1-7]:"
+      prompt "Select an option [1-6]:"
       read_input choice
       case "$choice" in
-      1) run_full_install;         return ;;
-      2) run_custom_install;       return ;;
-      3) run_brew_only;            return ;;
-      4) run_plugin_managers_only; return ;;
-      5) run_fonts_only;           return ;;
-      6) run_uninstall;            return ;;
-      7) info "Exiting..."; exit 0 ;;
+      1) ensure_prereqs; run_full_install; return ;;
+      2) ensure_prereqs; run_custom_install; return ;;
+      3) run_plugin_managers_only; return ;;
+      4) run_fonts_only;           return ;;
+      5) run_uninstall;            return ;;
+      6) info "Exiting..."; exit 0 ;;
       *) warn "Invalid option, please try again" ;;
       esac
     else
@@ -1032,7 +1015,6 @@ ensure_prereqs() {
     warn "GNU Stow is required but not installed"
     if [[ "${OS:-}" == "macos" ]]; then
       info "Install it with:  brew install stow"
-      info "Or run:           setup.sh --brew  (installs the whole Brewfile, stow included)"
     elif command_exists pacman; then
       info "Install it with: sudo pacman -S stow"
     elif is_apt_host; then
@@ -1183,11 +1165,10 @@ main() {
     --custom | -c)    ACTION="custom" ;;
     --plugins | -p)   ACTION="plugins" ;;
     --fonts)          ACTION="fonts" ;;
-    --brew | -b)      ACTION="brew" ;;
     --uninstall | -u) ACTION="uninstall" ;;
     --with-deps)      WITH_DEPS=1 ;;
     --help | -h)      ACTION="help" ;;
-    *) warn "Unknown option: $1 (see --help)" ;;
+    *) error "Unknown option: $1 (see --help)" ;;
     esac
     shift
   done
@@ -1204,16 +1185,13 @@ main() {
 
   # Check platform restrictions before installing anything.
   case "$ACTION" in
-  full | custom | fonts | brew) require_macos ;;
+  full | custom | fonts) require_macos ;;
   esac
 
-  # --help needs no tools; everything else does. Prereqs are checked after
-  # parsing so --with-deps can install them, and inside run_minimal_install
-  # rather than here for that same flow. --brew, --full and the interactive
-  # menu ("") skip it too: each can install stow itself (Brewfile prompt, or the
-  # menu's apt option), and stow_packages still errors if it is missing.
+  # Dependency installers check Stow after installing it. The menu defers
+  # checks until an action is selected.
   case "$ACTION" in
-  help | brew | full | desktop | "") : ;;
+  help | fonts | plugins | desktop | "") : ;;
   minimal) [[ "$WITH_DEPS" == "1" ]] || ensure_prereqs ;;
   *) ensure_prereqs ;;
   esac
@@ -1225,7 +1203,6 @@ main() {
   custom)    run_custom_install;       exit 0 ;;
   plugins)   run_plugin_managers_only; exit 0 ;;
   fonts)     run_fonts_only;           exit 0 ;;
-  brew)      run_brew_only;            exit 0 ;;
   uninstall) run_uninstall;            exit 0 ;;
   help)
     # $0 is "bash" when piped, which would render a misleading usage line.
@@ -1234,9 +1211,8 @@ main() {
     echo "Usage: $invocation [OPTION]"
     echo ""
     echo "macOS (workstation):"
-    echo "  --full, -f      Brewfile (asks) + all CLI configs + plugin managers + fonts"
+    echo "  --full, -f      all CLI configs + plugin managers + fonts"
     echo "  --custom, -c    Select specific packages to stow"
-    echo "  --brew, -b      Install everything in the Brewfile (brew bundle)"
     echo "  --fonts         Install fonts from reference/fonts/"
     echo ""
     echo "Linux desktop:"

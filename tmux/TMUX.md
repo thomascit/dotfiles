@@ -65,8 +65,6 @@ wording in the `prefix + ?` popup: `-` is `split-window -v` (panes stacked), `_`
 | `prefix + w` | Window switcher — fzf popup over the current session's windows |
 | `M-h` | Previous window |
 | `M-l` | Next window |
-| `S-Left` | Swap window left |
-| `S-Right` | Swap window right |
 
 Windows keep tmux's automatic names based on the running command.
 

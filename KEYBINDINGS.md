@@ -75,8 +75,6 @@ wording in the `<prefix> ?` popup.
 | `<prefix> w` | Window switcher — fzf popup over the current session's windows |
 | `Alt+h` | Previous window (no prefix; on macOS, Option acts as Alt in Ghostty, kitty and Alacritty) |
 | `Alt+l` | Next window (no prefix) |
-| `Shift+Left` | Swap window left |
-| `Shift+Right` | Swap window right |
 | `<prefix> C-o` | Rotate window (tmux default, restated explicitly — the project picker used to live here) |
 
 ### Resize

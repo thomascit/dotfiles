@@ -12,6 +12,7 @@ end = [
     "control-center",
     "session"
 ]
+font_family = "JetBrainsMono Nerd Font"
 margin_edge = 10
 margin_ends = 10
 padding = 7
@@ -33,6 +34,7 @@ reserve_space = false
 smart_auto_hide = true
 
 [shell]
+font_family = "JetBrainsMono Nerd Font"
 time_format = "{:%H:%M}"
 
 [theme]

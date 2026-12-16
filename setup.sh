@@ -46,7 +46,7 @@ fi
 PACKAGES_DESKTOP=(hypr noctalia)
 PACMAN_DEPS_DESKTOP=(
   git stow gitleaks hyprland noctalia xdg-desktop-portal-hyprland
-  ghostty cmatrix python wireplumber firefox xdg-utils
+  ghostty cmatrix python wireplumber firefox xdg-utils ttf-jetbrains-mono-nerd
 )
 PACKAGES_CLI="atuin bash bat btop eza fish lazygit ranger starship superfile tmux vim zsh"
 PACKAGES_TERMINALS="alacritty ghostty kitty"

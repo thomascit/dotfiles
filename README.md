@@ -143,7 +143,7 @@ This setup uses Hyprland's Lua configuration (tested on 0.57.2) and Noctalia
 On Arch Linux or EndeavourOS with an up-to-date system, run
 `./setup.sh --desktop --with-deps` as your normal user. Setup checks for
 Git, Stow, Gitleaks, Hyprland, Noctalia, xdg-desktop-portal-hyprland,
-Ghostty, CMatrix, Python, WirePlumber, Firefox and xdg-utils. It requests
+Ghostty, CMatrix, Python, WirePlumber, Firefox, xdg-utils and ttf-jetbrains-mono-nerd. It requests
 only missing packages from configured repositories using `pacman -S --needed`.
 Review the transaction at the pacman prompt. If a package is unavailable or
 installation fails, setup stops before linking configs. No AUR helper is required.
@@ -163,6 +163,7 @@ stow -nv --no-folding hypr noctalia
 | Live file | Purpose |
 |---|---|
 | `~/.config/hypr/hyprland.lua` | Starts Noctalia at login and defines ten persistent workspaces and [shortcuts](KEYBINDINGS.md#hyprland-and-noctalia) |
+| `~/.config/fontconfig/conf.d/60-jetbrains-mono.conf` | JetBrainsMono Nerd Font for sans-serif and monospace text |
 | `~/.config/noctalia/idle.toml` | Starts the screensaver after 5 minutes and turns the display off after 15 minutes |
 | `~/.config/noctalia/screensaver.sh` | Runs transparent fullscreen CMatrix without locking the session |
 | `~/.config/noctalia/desktop.toml` | Shared Dracula theme, bar, workspace colors, media controls and smart dock |

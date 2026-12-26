@@ -16,7 +16,13 @@ end)
 
 hl.config({
     ecosystem = { no_update_news = true },
-    general = { gaps_in = 5, gaps_out = 10, border_size = 3 },
+    general = {
+        gaps_in = 5, gaps_out = 10, border_size = 3,
+        col = {
+            active_border = "rgba(6272a4ff)",
+            inactive_border = "rgba(44475aff)",
+        },
+    },
     decoration = {
         rounding = 0, rounding_power = 2,
         shadow = { enabled = true, range = 4, render_power = 3, color = "rgba(1a1a1aee)" },

@@ -166,7 +166,15 @@ stow -nv --no-folding hypr noctalia
 | `~/.config/fontconfig/conf.d/60-jetbrains-mono.conf` | JetBrainsMono Nerd Font for sans-serif and monospace text |
 | `~/.config/noctalia/idle.toml` | Starts the screensaver after 5 minutes and turns the display off after 15 minutes |
 | `~/.config/noctalia/screensaver.sh` | Runs transparent fullscreen CMatrix without locking the session |
-| `~/.config/noctalia/desktop.toml` | Shared Dracula theme, bar, workspace colors, media controls and smart dock |
+| `~/.config/noctalia/desktop.toml` | Dracula theme, bar, workspace colors, media controls, window switcher and dock |
+
+Hold `Alt` and press `Tab` to cycle through the Noctalia carousel in order of
+most recent use. Add `Shift` to go backward. Release `Alt` to select a window
+or press `Esc` to cancel.
+
+Press `Super+D` to show or hide the dock. Tiled windows make room for the
+dock when it appears and reclaim the space when it disappears. Auto-hide is
+off by default. Noctalia remembers the dock's visibility on each machine.
 
 Hyprland uses each display's preferred mode and automatic placement. Set your
 wallpaper, weather location and monitor-specific widgets in Noctalia on each
@@ -416,7 +424,7 @@ safety and overwrite behavior depend on the external archiver, not a sandbox.
 See [`KEYBINDINGS.md`](KEYBINDINGS.md) for a full reference of all custom keybindings across every tool.
 
 - [Package manager shortcuts](KEYBINDINGS.md#package-manager-shortcuts) — interactive installs and removals in Bash, Zsh and Fish
-- [Hyprland and Noctalia](KEYBINDINGS.md#hyprland-and-noctalia) — workspaces, media controls and the screensaver
+- [Hyprland and Noctalia](KEYBINDINGS.md#hyprland-and-noctalia) — window switching, dock visibility, workspaces, media controls and the screensaver
 - [`tmux/TMUX.md`](tmux/TMUX.md) — Tmux prefix bindings and shell aliases
 - [`zsh/ZSH.md`](zsh/ZSH.md) — Zsh aliases, functions, and plugins
 

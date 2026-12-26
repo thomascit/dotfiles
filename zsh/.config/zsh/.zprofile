@@ -4,6 +4,7 @@ export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
 export EZA_CONFIG_DIR="$HOME/.config/eza"
 export TERMINAL="ghostty"
 export EDITOR="vim"
+export VISUAL="$EDITOR"
 export HOMEBREW_NO_AUTO_UPDATE=1
 export HOMEBREW_NO_ENV_HINTS=1
 # Go's own default. /usr/local/share is root-owned on Linux and on Apple

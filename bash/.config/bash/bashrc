@@ -25,6 +25,7 @@ export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
 export EZA_CONFIG_DIR="$HOME/.config/eza"
 export TERMINAL="ghostty"
 export EDITOR="vim"
+export VISUAL="$EDITOR"
 
 # ssh-agent (systemd user socket, Linux servers)
 # Debian/systemd ships a socket-activated agent (ssh-agent.socket, enabled by

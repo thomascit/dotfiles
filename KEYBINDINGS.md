@@ -324,11 +324,15 @@ which ranger already uses for switching tabs. Use `L` to go forward instead.
 
 > Source: `hypr/.config/hypr/hyprland.lua`
 
-Hold **Super** for every shortcut below. On most PC keyboards this is the Windows key.
+Hold **Alt** and press **Tab** to cycle through window previews in recent-use order.
+Add **Shift** to go backward. Release **Alt** to switch or press **Esc** to cancel.
+
+Hold **Super** for every shortcut in the table. On most PC keyboards this is the Windows key.
 
 | Additional keys | Action |
 |---|---|
 | `Space` / `S` / `,` | Launcher / control center / settings |
+| `D` | Show or hide the Noctalia dock |
 | `Shift+T` / `Shift+B` / `Shift+F` | Terminal / browser / file manager |
 | `1–9` / `0` | Switch to workspace 1–9 / 10. Add Shift to move the window there |
 | `H` / `J` / `K` / `L` | Focus left / down / up / right. Add Shift to move the window |

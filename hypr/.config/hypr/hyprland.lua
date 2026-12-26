@@ -108,6 +108,8 @@ bind("mouse:272", d.window.drag(), { mouse = true })
 bind("mouse:273", d.window.resize(), { mouse = true })
 
 local ipc = "noctalia msg "
+hl.bind("ALT + Tab", d.exec_cmd(ipc .. "window-switcher hold"))
+hl.bind("ALT + SHIFT + Tab", d.exec_cmd(ipc .. "window-switcher hold reverse"))
 hl.bind("CTRL + SHIFT + L", d.exec_cmd(ipc .. "session lock"))
 bind("Right", d.exec_cmd(ipc .. "media next"))
 bind("Left", d.exec_cmd(ipc .. "media previous"))
@@ -125,6 +127,7 @@ end
 bind("Up", seek(10))
 bind("Down", seek(-10))
 bind("SPACE", d.exec_cmd(ipc .. "panel-toggle launcher"))
+bind("D", d.exec_cmd(ipc .. "dock-toggle"))
 bind("S", d.exec_cmd(ipc .. "panel-toggle control-center"))
 bind("comma", d.exec_cmd(ipc .. "settings-toggle"))
 local function media(key, command, repeatable)

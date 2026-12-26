@@ -30,12 +30,16 @@ item_spacing = 10
 main_axis_padding = 12
 margin_edge = 10
 radius = 0
-reserve_space = false
-smart_auto_hide = true
+reserve_space = true
+smart_auto_hide = false
 
 [shell]
 font_family = "JetBrainsMono Nerd Font"
 time_format = "{:%H:%M}"
+
+[shell.window_switcher]
+style = "carousel"
+mru = true
 
 [theme]
 builtin = "Dracula"

@@ -261,9 +261,8 @@ Two packages install under a different name than upstream:
 
 The shell configs alias `fd` to `fdfind`; use `batcat` explicitly on these hosts
 (`cat` is not overridden). Aliases do not provide executables to scripts or
-tmux popups, so `--minimal`
-also symlinks `~/.local/bin/fd` → `fdfind` when `fdfind` is present and `fd` is
-not, which is what the tmux project and session pickers need.
+tmux popups, so `--minimal` also links `~/.local/bin/fd` to `fdfind` when
+`fdfind` is installed and `fd` is missing from PATH.
 
 ### Updating a server install
 
@@ -435,6 +434,20 @@ See [`KEYBINDINGS.md`](KEYBINDINGS.md) for a full reference of all custom keybin
 - [Hyprland and Noctalia](KEYBINDINGS.md#hyprland-and-noctalia) — window switching, dock visibility, workspaces, media controls and the screensaver
 - [`tmux/TMUX.md`](tmux/TMUX.md) — Tmux prefix bindings and shell aliases
 - [`zsh/ZSH.md`](zsh/ZSH.md) — Zsh aliases, functions, and plugins
+
+### tmux sessions
+
+Press `Ctrl+Space`, release it, then press one of these keys.
+
+| Key | Action |
+|---|---|
+| `s` | Open the session picker. Press `Enter` to switch, `Ctrl+X` to kill the highlighted session immediately, or `Esc` to cancel. |
+| `$` | Edit the current session name. |
+| `Ctrl+S` | Rename the session to the active pane’s directory name. The name stays fixed when you change directories. |
+
+tmux uses the Dracula theme for fzf popups when it starts without
+`FZF_DEFAULT_OPTS` or `FZF_DEFAULT_OPTS_FILE`. If either is set, tmux keeps
+your fzf settings.
 
 ## Uninstall
 

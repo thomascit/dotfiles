@@ -90,6 +90,8 @@ wording in the `<prefix> ?` popup.
 
 | Keybinding | Description |
 |---|---|
+| `<prefix> $` | Edit the current session name |
+| `<prefix> Ctrl+s` | Name the session after the active pane’s current directory |
 | `<prefix> ,` / `<prefix> W` | Rename current window (prompt prefilled with the current name; an explicit name pins it, other windows keep automatic naming) |
 | `<prefix> P` | Rename current pane — sets the pane **title** (`select-pane -T`). Not shown by default: the pane border displays the running command and is hidden until `<prefix> B` |
 
@@ -194,9 +196,9 @@ In zsh this ordering depends on `ZVM_INIT_MODE=sourcing` in `zshrc`. By default
 zsh-vi-mode initialises at the first prompt and rebinds every key, which would
 silently overwrite the fzf and atuin bindings.
 
-fzf itself is still used heavily for the aliases below, the tmux popups, and the
-`s` session and `p` project pickers. Theming for all of those comes from
-`FZF_DEFAULT_OPTS`.
+The shell sets `FZF_DEFAULT_OPTS` for the pickers below. tmux supplies the
+same Dracula colors and layout for its popups when it inherits neither
+`FZF_DEFAULT_OPTS` nor `FZF_DEFAULT_OPTS_FILE`.
 
 ### fzf-powered Shell Aliases
 

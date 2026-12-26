@@ -73,6 +73,9 @@ Windows keep tmux's automatic names based on the running command.
 ## Sessions
 
 Use `prefix + s` to pick a session (see below).
+Press `prefix + $` to edit the current session name or `prefix + Ctrl+s` to
+use the active pane’s directory name. Changing directories later leaves
+the session name unchanged.
 
 Sessions created without a name (a bare `tmux` or `tm`) are numbered from **1**, not 0,
 so they line up with `base-index 1` and `pane-base-index 1`. tmux has no session-level

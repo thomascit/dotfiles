@@ -43,10 +43,10 @@ else
 fi
 
 # Keep the Linux desktop opt-in so --minimal stays safe on SSH hosts.
-PACKAGES_DESKTOP=(hypr noctalia)
+PACKAGES_DESKTOP=(hypr noctalia cava)
 PACMAN_DEPS_DESKTOP=(
   git stow gitleaks hyprland noctalia xdg-desktop-portal-hyprland
-  ghostty cmatrix python wireplumber firefox xdg-utils ttf-jetbrains-mono-nerd
+  ghostty cmatrix cava python wireplumber firefox xdg-utils ttf-jetbrains-mono-nerd
 )
 PACKAGES_CLI="atuin bash bat btop eza fish lazygit ranger starship superfile tmux vim zsh"
 PACKAGES_TERMINALS="alacritty ghostty kitty"
@@ -854,7 +854,7 @@ run_desktop_install() {
   # Keep real directories for Noctalia caches and other machine-local state.
   run_stow "${PACKAGES_DESKTOP[*]}" --no-folding
   configure_git_hooks
-  success "Linked Hyprland and Noctalia configs"
+  success "Linked Hyprland, Noctalia and CAVA configs"
 }
 
 run_uninstall() {
@@ -952,7 +952,7 @@ show_menu() {
     echo "  3) Install plugin managers and Ranger plugins (TPM, vim-plug, Zinit)"
     echo "  4) Uninstall"
     echo "  5) Exit"
-    echo "  6) Link Hyprland and Noctalia configs"
+    echo "  6) Link Hyprland, Noctalia and CAVA configs"
     if command_exists pacman; then
       echo "  7) Linux desktop + pacman dependencies"
     fi
@@ -1136,7 +1136,7 @@ run_doctor() {
     report_capabilities
   fi
   if [[ $desktop == 1 ]]; then
-    for tool in Hyprland hyprctl noctalia ghostty cmatrix python3 systemd-run systemctl busctl wpctl firefox xdg-open; do
+    for tool in Hyprland hyprctl noctalia ghostty cmatrix cava python3 systemd-run systemctl busctl wpctl firefox xdg-open; do
       command_exists "$tool" || warn "Desktop command missing: $tool"
     done
   fi
@@ -1216,7 +1216,7 @@ main() {
     echo "  --fonts         Install fonts from reference/fonts/"
     echo ""
     echo "Linux desktop:"
-    echo "  --desktop       Link Hyprland and Noctalia configs only"
+    echo "  --desktop       Link Hyprland, Noctalia and CAVA configs only"
     echo ""
     echo "Linux (server over SSH) — also works on macOS:"
     echo "  --minimal, -m   Stow the headless set + download Ranger plugins, no prompts"

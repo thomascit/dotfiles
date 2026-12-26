@@ -6,7 +6,7 @@ sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
 export HOME="$sandbox/home" DOTFILES_DIR="$sandbox/repo" PATH="$sandbox/bin:$PATH"
 mkdir -p "$HOME" "$DOTFILES_DIR" "$sandbox/bin"
-cp -R .stowrc hypr noctalia "$DOTFILES_DIR/"
+cp -R .stowrc hypr noctalia cava "$DOTFILES_DIR/"
 cat > "$sandbox/bin/pacman" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$HOME/transactions"
@@ -42,7 +42,10 @@ grep -qx -- '-S --needed stow noctalia' "$HOME/transactions"
 [[ -L $link ]]
 : > "$HOME/transactions"
 MODE=installed ./setup.sh --desktop --with-deps > "$sandbox/output" 2>&1
-grep -qx -- '-Q hyprland' "$HOME/transactions"
+for package in hyprland cmatrix cava; do
+  grep -qx -- "-Q $package" "$HOME/transactions"
+done
+[[ -L "$HOME/.config/cava/config" && -L "$HOME/.config/noctalia/screensaver.sh" ]]
 if grep -q '^-S' "$HOME/transactions"; then exit 1; fi
 : > "$HOME/transactions"
 ./setup.sh --desktop > "$sandbox/output" 2>&1

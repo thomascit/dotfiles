@@ -344,7 +344,8 @@ Hold **Super** for every shortcut in the table. On most PC keyboards this is the
 | `P` / `V` | Toggle pseudotiling / split direction |
 | `Right` / `Left` | Next / previous track |
 | `Up` / `Down` | Seek forward / back 10 seconds in an MPRIS player |
-| `Shift+M` | Start the Matrix screensaver |
+| `Shift+M` | Start the CMatrix screensaver |
+| `Shift+C` | Open CAVA and pause idle actions while fullscreen. Press `q` to quit |
 | `Shift+Q` / `Shift+E` | Close the window / exit Hyprland |
 
 ---

@@ -70,6 +70,9 @@ local function bind(key, action, flags)
 end
 bind("SHIFT + T", d.exec_cmd("ghostty"))
 bind("SHIFT + M", d.exec_cmd('sh "$HOME/.config/noctalia/screensaver.sh"'))
+-- Only the dedicated CAVA window inhibits idle. Closing it releases the inhibitor.
+hl.window_rule({ match = { class = "^local[.]ghostty[.]cava$" }, idle_inhibit = "fullscreen" })
+bind("SHIFT + C", d.exec_cmd([[PATH="$HOME/.local/bin:$PATH" ghostty --class=local.ghostty.cava --gtk-single-instance=false --fullscreen=true --background-opacity=0.7 --background-opacity-cells=true --confirm-close-surface=false -e cava]]))
 bind("SHIFT + B", d.exec_cmd("firefox"))
 bind("SHIFT + F", d.exec_cmd('xdg-open "$HOME"'))
 bind("SHIFT + Q", d.window.close())

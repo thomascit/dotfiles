@@ -29,7 +29,7 @@
 |---|---|---|
 | **macOS** | Workstation | CLI configs, fonts and optional terminal configs |
 | **Linux** | Server, used over SSH | Only headless tools: shells, tmux, vim and CLI utilities (`--minimal`) |
-| **Linux** | [Hyprland desktop](#linux-desktop-install) | Hyprland and Noctalia configs (`--desktop`) |
+| **Linux** | [Hyprland desktop](#linux-desktop-install) | Hyprland, Noctalia and CAVA configs (`--desktop`) |
 
 The `linux-final` tag retains the earlier rofi, wofi and Neovim configs.
 
@@ -119,7 +119,7 @@ setup can install Atuin through Homebrew if it is missing.
 ./setup.sh --fonts      # Install fonts from reference/fonts/
 
 # Linux desktop
-./setup.sh --desktop              # Link only hypr and noctalia
+./setup.sh --desktop              # Link only hypr, noctalia and cava
 ./setup.sh --desktop --with-deps  # Install missing desktop packages via pacman
 
 # Linux server (also works on macOS)
@@ -143,7 +143,7 @@ This setup uses Hyprland's Lua configuration (tested on 0.57.2) and Noctalia
 On Arch Linux or EndeavourOS with an up-to-date system, run
 `./setup.sh --desktop --with-deps` as your normal user. Setup checks for
 Git, Stow, Gitleaks, Hyprland, Noctalia, xdg-desktop-portal-hyprland,
-Ghostty, CMatrix, Python, WirePlumber, Firefox, xdg-utils and ttf-jetbrains-mono-nerd. It requests
+Ghostty, CMatrix, CAVA, Python, WirePlumber, Firefox, xdg-utils and ttf-jetbrains-mono-nerd. It requests
 only missing packages from configured repositories using `pacman -S --needed`.
 Review the transaction at the pacman prompt. If a package is unavailable or
 installation fails, setup stops before linking configs. No AUR helper is required.
@@ -156,7 +156,7 @@ From the checkout, preview the links and then install them. Back up and move
 any conflicting files first. Stow leaves existing files in place on conflict.
 
 ```sh
-stow -nv --no-folding hypr noctalia
+stow -nv --no-folding hypr noctalia cava
 ./setup.sh --desktop
 ```
 
@@ -167,6 +167,13 @@ stow -nv --no-folding hypr noctalia
 | `~/.config/noctalia/idle.toml` | Starts the screensaver after 5 minutes and turns the display off after 15 minutes |
 | `~/.config/noctalia/screensaver.sh` | Runs transparent fullscreen CMatrix without locking the session |
 | `~/.config/noctalia/desktop.toml` | Dracula theme, bar, workspace colors, media controls, window switcher and dock |
+| `~/.config/cava/config` | Dracula colors and audio input for the CAVA visualizer |
+
+Press `Super+Shift+M` to start CMatrix immediately. Move the mouse or press
+a key to dismiss it. Press `Super+Shift+C` to open fullscreen CAVA instead.
+While that window is fullscreen, Hyprland pauses the screensaver and display
+timeout. Press `q` to close CAVA and resume idle timers. Running `cava` in
+a regular terminal leaves idle timers alone.
 
 Hold `Alt` and press `Tab` to cycle through the Noctalia carousel in order of
 most recent use. Add `Shift` to go backward. Release `Alt` to select a window
@@ -186,7 +193,7 @@ local override. Check the merged settings with
 
 Start a new Hyprland session to launch Noctalia. For an already running pair,
 use `hyprctl reload` and `noctalia msg config-reload`. To remove just these
-links, run `stow -D hypr noctalia` from the repo root.
+links, run `stow -D hypr noctalia cava` from the repo root.
 
 ## Linux Server Install
 
@@ -323,6 +330,7 @@ the config also falls back to `screen-256color` as a second line of defence.
 | `bash` / `zsh` / `fish` | Shells with VI mode, Starship prompt, Zoxide, shared aliases |
 | `bat` | Syntax-highlighted file viewer (invoke `bat` or `batcat`; `cat` is unchanged) |
 | `btop` | Resource monitor |
+| `cava` | Dracula audio visualizer for PulseAudio or PipeWire with pipewire-pulse. Run `cava` during playback and press `q` to quit. |
 | `eza` | Modern ls replacement with icons and Git status |
 | `ghostty` | Fast GPU-accelerated terminal |
 | `hypr` | Hyprland Lua configuration and desktop shortcuts |
@@ -453,7 +461,7 @@ catch entirely missing packages too.
 
 ```sh
 ./setup.sh --doctor --minimal  # Check the full headless package set
-./setup.sh --doctor --desktop  # Check Hyprland and Noctalia
+./setup.sh --doctor --desktop  # Check Hyprland, Noctalia and CAVA
 ```
 
 The doctor runs offline without installing packages or reloading the desktop.

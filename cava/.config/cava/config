@@ -1,0 +1,21 @@
+[general]
+framerate = 60
+bar_width = 2
+bar_spacing = 1
+
+[input]
+# Follow the default playback monitor through PipeWire's PulseAudio server.
+method = pulse
+source = auto
+
+[output]
+method = ncurses
+
+[color]
+# Dracula
+gradient = 1
+gradient_count = 4
+gradient_color_1 = '#8be9fd'
+gradient_color_2 = '#bd93f9'
+gradient_color_3 = '#ff79c6'
+gradient_color_4 = '#ffb86c'

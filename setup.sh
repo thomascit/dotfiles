@@ -46,7 +46,7 @@ fi
 PACKAGES_DESKTOP=(hypr noctalia cava)
 PACMAN_DEPS_DESKTOP=(
   git stow gitleaks hyprland noctalia xdg-desktop-portal-hyprland
-  ghostty cmatrix cava python wireplumber firefox xdg-utils ttf-jetbrains-mono-nerd
+  ghostty cmatrix cava python wireplumber firefox thunar xdg-utils ttf-jetbrains-mono-nerd
 )
 PACKAGES_CLI="atuin bash bat btop eza fish lazygit ranger starship superfile tmux vim zsh"
 PACKAGES_TERMINALS="alacritty ghostty kitty"
@@ -440,6 +440,11 @@ install_tpm() {
     return
   fi
 
+  if [[ -e "$tpm_dir" || -L "$tpm_dir" ]]; then
+    warn "Keeping existing $tpm_dir"
+    return
+  fi
+
   if ! command_exists git; then
     warn "git not found — skipping TPM install"
     return
@@ -447,6 +452,7 @@ install_tpm() {
 
   info "Installing TPM (Tmux Plugin Manager)..."
   if git clone https://github.com/tmux-plugins/tpm "$tpm_dir"; then
+    touch "$tpm_dir/.git/dotfiles-installed"
     success "TPM installed"
     info "Run tmux and press <prefix>+I to install plugins"
   else
@@ -454,12 +460,17 @@ install_tpm() {
   fi
 }
 
-install_vim_plug() {
+install_vim_plug() (
   local plug_file="$HOME/.vim/autoload/plug.vim"
 
   if [[ -f "$plug_file" ]]; then
     success "vim-plug already installed"
     info "Run :PlugInstall in Vim to install missing plugins"
+    return
+  fi
+
+  if [[ -e "$plug_file" || -L "$plug_file" ]]; then
+    warn "Keeping existing $plug_file"
     return
   fi
 
@@ -469,14 +480,35 @@ install_vim_plug() {
   fi
 
   info "Installing vim-plug..."
-  if curl -fLo "$plug_file" --create-dirs \
-    https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim; then
-    success "vim-plug installed"
-    info "Run vim and execute :PlugInstall to install plugins"
-  else
-    warn "Could not download vim-plug (no network?) — vim will start without plugins"
+  local original="$HOME/.local/state/dotfiles/plug.vim"
+  local download snapshot=""
+  mkdir -p "$HOME/.vim/autoload"
+  download=$(mktemp "$HOME/.vim/autoload/.plug.XXXXXXXX")
+  trap 'rm -f "$download"; if [[ -n "$snapshot" ]]; then rm -f "$snapshot"; fi' EXIT
+  if ! curl -fLo "$download" https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim ||
+      [[ ! -s "$download" ]]; then
+    warn "Could not download vim-plug — retry with --plugins"
+    return
   fi
-}
+
+  # Publish the complete download without overwriting a concurrent install.
+  if ! ln "$download" "$plug_file"; then
+    warn "Could not install $plug_file — leaving the existing path untouched"
+    return
+  fi
+
+  # Keep a separate copy so edits to the live file remain detectable.
+  if [[ -L "$original" || ( -e "$original" && ! -f "$original" ) ]]; then
+    warn "Keeping unexpected path at $original"
+  else
+    mkdir -p "$HOME/.local/state/dotfiles"
+    snapshot=$(mktemp "$HOME/.local/state/dotfiles/.plug.XXXXXXXX")
+    cp "$download" "$snapshot"
+    mv -f "$snapshot" "$original"
+  fi
+  success "vim-plug installed"
+  info "Run vim and execute :PlugInstall to install plugins"
+)
 
 install_ranger_plugins() {
   local installer="$DOTFILES_DIR/ranger/.config/ranger/install-plugins.sh"
@@ -493,6 +525,10 @@ install_zinit() {
   local zinit_dir="$HOME/.local/share/zinit/zinit.git"
 
   if [[ ! -f "$zinit_dir/zinit.zsh" ]]; then
+    if [[ -e "$zinit_dir" || -L "$zinit_dir" ]]; then
+      warn "Keeping existing $zinit_dir"
+      return
+    fi
     if ! command_exists git; then
       warn "git not found — skipping Zinit install"
       return
@@ -503,6 +539,7 @@ install_zinit() {
       warn "Could not clone Zinit — zsh will start without plugins"
       return
     fi
+    touch "$zinit_dir/.git/dotfiles-installed"
   fi
 
   if ! command_exists zsh; then
@@ -643,21 +680,33 @@ install_atuin() {
   fi
 }
 
+# Keep the entire clone, including local commits, stashes and ignored files.
+archive_plugin_manager() {
+  local dir="$1" backup
+  [[ -e "$dir" || -L "$dir" ]] || return 0
+  if [[ -L "$dir" || -L "$dir/.git" || ! -f "$dir/.git/dotfiles-installed" ]]; then
+    warn "Keeping unmarked or linked manager at $dir"
+    return
+  fi
+  mkdir -p "$HOME/.local/state/dotfiles"
+  backup=$(mktemp -d "$HOME/.local/state/dotfiles/uninstall.XXXXXXXX")
+  mv "$dir" "$backup/"
+  success "Moved $dir to $backup/"
+}
+
 remove_plugin_managers() {
-  info "Removing plugin managers..."
-
-  local tpm_dir="$HOME/.config/tmux/plugins/tpm"
-  [[ -d "$tpm_dir" ]] && rm -rf "$tpm_dir" && success "Removed TPM"
-
   local plug_file="$HOME/.vim/autoload/plug.vim"
-  [[ -f "$plug_file" ]] && rm "$plug_file" && success "Removed vim-plug"
+  local original="$HOME/.local/state/dotfiles/plug.vim"
+  archive_plugin_manager "$HOME/.config/tmux/plugins/tpm"
+  archive_plugin_manager "$HOME/.local/share/zinit/zinit.git"
 
-  local zinit_dir="$HOME/.local/share/zinit"
-  [[ -d "$zinit_dir" ]] && rm -rf "$zinit_dir" && success "Removed Zinit"
-
-  # The `[[ ]] &&` lines above return 1 when a manager is absent; without this
-  # the function's status would be 1 and `set -e` would end the script.
-  return 0
+  if [[ -f "$plug_file" && ! -L "$plug_file" && -f "$original" && ! -L "$original" ]] &&
+      cmp -s "$plug_file" "$original"; then
+    rm "$plug_file" "$original"
+    success "Removed vim-plug"
+  elif [[ -e "$plug_file" || -L "$plug_file" ]]; then
+    warn "Keeping modified or unmanaged $plug_file"
+  fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -871,7 +920,7 @@ run_uninstall() {
 
   case "$uninstall_choice" in
   1)
-    prompt "This will remove all dotfile symlinks and plugin managers. Continue? (y/n)"
+    prompt "This will unstow packages, remove matching wrappers and archive managed clones and remove matching vim-plug. Continue? (y/n)"
     read_input confirm
     if [[ "$confirm" =~ ^[Yy]$ ]]; then
       # TPM may live inside a folded tmux link that unstow removes.

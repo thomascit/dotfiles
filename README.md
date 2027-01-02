@@ -23,88 +23,38 @@
 
 ---
 
-## Platform Model
+## Contents
 
-| Host | Role | What gets installed |
-|---|---|---|
-| **macOS** | Workstation | CLI configs, fonts and optional terminal configs |
-| **Linux** | Server, used over SSH | Only headless tools: shells, tmux, vim and CLI utilities (`--minimal`) |
-| **Linux** | [Hyprland desktop](#linux-desktop-install) | Hyprland, Noctalia and CAVA configs (`--desktop`) |
-
-The `linux-final` tag retains the earlier rofi, wofi and Neovim configs.
-
-## Prerequisites
-
-- `gnu stow` — the only hard requirement; nothing can be linked without it
-- `git` — needed only to *obtain* the repo, and only if you don't already have a
-  checkout. `setup.sh` falls back to a tarball download when git is absent.
-
-On macOS, install GNU Stow before running setup. On a
-Linux server, `--minimal --with-deps` apt-installs the headless tool set (see
-[Linux Server Install](#linux-server-install)). On Arch Linux and EndeavourOS,
-`--desktop --with-deps` installs desktop packages through pacman.
-
-The shell configuration guards the optional tools it uses, so a missing tool degrades that feature rather than breaking the shell.
-
-**Current shell:** `zsh`
+- [Quick start](#quick-start) · [Setup options](#setup-script)
+- [Linux desktop](#linux-desktop-install) · [Linux server](#linux-server-install) · [Server updates](#updating-a-server-install)
+- [Packages](#whats-inside) · [Fonts](#fonts) · [Plugins](#plugin-managers) · [Keybindings](#keybindings)
+- [Uninstall](#uninstall) · [Installation health](#installation-health) · [Troubleshooting](#troubleshooting)
+- [Regression tests](#regression-tests) · [Secret scanning](#secret-scanning)
 
 ## Quick Start
 
-**macOS** (install [Homebrew](https://brew.sh) first):
+GNU Stow links files in your home directory to this checkout. Keep the checkout
+in place after installation. Move conflicting files to a backup before linking.
+
+**macOS** — Install [Homebrew](https://brew.sh), then open the setup menu.
 
 ```sh
 brew install stow git
-git clone git@github.com:thomascit/dotfiles.git ~/Projects/dotfiles
-~/Projects/dotfiles/setup.sh          # interactive menu
+git clone https://github.com/thomascit/dotfiles.git ~/Projects/dotfiles
+~/Projects/dotfiles/setup.sh
 ```
 
-**Linux desktop** — run `./setup.sh --desktop` from the checkout. See [Linux Desktop Install](#linux-desktop-install) for dependencies and local settings.
+**Linux desktop** — From the checkout on Arch Linux or EndeavourOS, run
+`./setup.sh --desktop --with-deps`. Use [`--desktop`](#linux-desktop-install)
+alone if you already have Stow and manage your own applications.
 
-**Linux server**, straight over SSH — see [Linux Server Install](#linux-server-install):
+**Debian or Ubuntu server** — Run this over SSH to install the
+[headless package set](#linux-server-install) with apt and fetch the dotfiles.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/thomascit/dotfiles/main/setup.sh \
   | bash -s -- --minimal --with-deps
 ```
-
-### Bootstrap without cloning
-
-On a fresh machine you can pipe the script straight from GitHub — it fetches the
-repo itself:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/thomascit/dotfiles/main/setup.sh \
-  | bash -s -- --minimal --with-deps
-```
-
-The `-s --` is required: it tells `bash` to read the script from stdin and pass
-the remaining words through as arguments.
-
-**The repo still ends up on disk.** Stow works by creating symlinks that point
-into the checkout, so it has to stay where it lands — `~/Projects/dotfiles` by
-default, or wherever `DOTFILES_DIR` points. "Without cloning" means you don't
-have to clone it *yourself*, not that nothing is written.
-
-How the repo is obtained, in order — whichever works first wins:
-
-| Method | Requires | Result |
-|---|---|---|
-| SSH clone | git + an SSH key on the host | full checkout, push access |
-| HTTPS clone | git | full checkout, read-only remote |
-| Tarball | curl or wget, and tar | plain directory, no `.git` |
-
-So a box with no SSH key still works, and a box with no git at all still works.
-Setup reuses an existing tarball install. To update it, move the old directory aside and bootstrap again at the same path.
-
-Environment overrides:
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `DOTFILES_DIR` | `~/Projects/dotfiles` | where the checkout goes |
-| `DOTFILES_BRANCH` | `main` | Branch for new SSH clones, HTTPS clones and tarballs. Existing checkouts keep their current branch. |
-
-`DOTFILES_DIR` takes precedence over everything, including the script's own
-location, so you can point a run at an alternate checkout deliberately.
 
 ## Setup Script
 
@@ -135,6 +85,18 @@ setup can install Atuin through Homebrew if it is missing.
 Run with no flags for an interactive menu. Both `--minimal` and `--desktop`
 run without setup prompts.
 
+### Bootstrap without cloning
+
+The [server command](#quick-start) passes setup options to Bash through
+`bash -s --`. Setup tries an SSH clone, then HTTPS, then a tarball using
+`curl` or `wget` and `tar`. Only the first two create a Git checkout.
+Setup reuses existing tarball installs. See [server updates](#updating-a-server-install).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DOTFILES_DIR` | Script checkout or `~/Projects/dotfiles` | Overrides the checkout path, even when running a local script |
+| `DOTFILES_BRANCH` | `main` | Selects the branch for new clones and tarballs. Existing checkouts keep their current branch. |
+
 ## Linux Desktop Install
 
 This setup uses Hyprland's Lua configuration (tested on 0.57.2) and Noctalia
@@ -143,14 +105,16 @@ This setup uses Hyprland's Lua configuration (tested on 0.57.2) and Noctalia
 On Arch Linux or EndeavourOS with an up-to-date system, run
 `./setup.sh --desktop --with-deps` as your normal user. Setup checks for
 Git, Stow, Gitleaks, Hyprland, Noctalia, xdg-desktop-portal-hyprland,
-Ghostty, CMatrix, CAVA, Python, WirePlumber, Firefox, xdg-utils and ttf-jetbrains-mono-nerd. It requests
+Ghostty, CMatrix, CAVA, Python, WirePlumber, Firefox, Thunar, xdg-utils and ttf-jetbrains-mono-nerd. It requests
 only missing packages from configured repositories using `pacman -S --needed`.
 Review the transaction at the pacman prompt. If a package is unavailable or
 installation fails, setup stops before linking configs. No AUR helper is required.
 
 The terminal and screensaver use Ghostty. The screensaver also needs
 `cmatrix`, Python 3 and a systemd user session. The browser shortcut launches Firefox.
-`Super+Shift+F` opens your home directory in the default file manager via `xdg-open`.
+`Super+Shift+F` opens your home directory in Thunar. To use Ranger in Ghostty,
+install `ranger` and set `local FILE_MANAGER = "ranger"` in
+[`hyprland.lua`](hypr/.config/hypr/hyprland.lua). This changes the shared configuration.
 
 From the checkout, preview the links and then install them. Back up and move
 any conflicting files first. Stow leaves existing files in place on conflict.
@@ -164,15 +128,15 @@ stow -nv --no-folding hypr noctalia cava
 |---|---|
 | `~/.config/hypr/hyprland.lua` | Starts Noctalia at login and defines ten persistent workspaces and [shortcuts](KEYBINDINGS.md#hyprland-and-noctalia) |
 | `~/.config/fontconfig/conf.d/60-jetbrains-mono.conf` | JetBrainsMono Nerd Font for sans-serif and monospace text |
-| `~/.config/noctalia/idle.toml` | Starts the screensaver after 5 minutes and turns the display off after 15 minutes |
+| `~/.config/noctalia/idle.toml` | Idle timers start CMatrix at 5 minutes, lock the session at 10 minutes and turn the display off at 15 minutes |
 | `~/.config/noctalia/screensaver.sh` | Runs transparent fullscreen CMatrix without locking the session |
 | `~/.config/noctalia/desktop.toml` | Dracula theme, bar, workspace colors, media controls, window switcher and dock |
 | `~/.config/cava/config` | Dracula colors and audio input for the CAVA visualizer |
 
 Press `Super+Shift+M` to start CMatrix immediately. Move the mouse or press
 a key to dismiss it. Press `Super+Shift+C` to open fullscreen CAVA instead.
-While that window is fullscreen, Hyprland pauses the screensaver and display
-timeout. Press `q` to close CAVA and resume idle timers. Running `cava` in
+While that window is fullscreen, Hyprland pauses all three idle timers,
+including autolock. Press `q` to close CAVA and resume them. Running `cava` in
 a regular terminal leaves idle timers alone.
 
 Hold `Alt` and press `Tab` to cycle through the Noctalia carousel in order of
@@ -183,8 +147,13 @@ Press `Super+D` to show or hide the dock. Tiled windows make room for the
 dock when it appears and reclaim the space when it disappears. Auto-hide is
 off by default. Noctalia remembers the dock's visibility on each machine.
 
-Hyprland uses each display's preferred mode and automatic placement. Set your
-wallpaper, weather location and monitor-specific widgets in Noctalia on each
+Hyprland uses each display's preferred mode and automatic placement. For
+machine-specific overrides, add `hl.monitor(...)` rules to
+`~/.config/hypr/monitors.lua` (or `$XDG_CONFIG_HOME/hypr/monitors.lua`).
+Hyprland loads this optional file after the default rule. The desktop install
+leaves the directory on the host, so local rules stay outside the checkout.
+
+Set your wallpaper, weather location and monitor-specific widgets in Noctalia on each
 machine. Noctalia saves UI changes in `~/.local/state/noctalia/settings.toml`.
 These local preferences override the shared defaults and survive uninstall.
 To share a change across machines, edit `desktop.toml` and remove any conflicting
@@ -204,18 +173,16 @@ clipboard tools, because all of those live on the SSH client:
 ```sh
 ./setup.sh --minimal              # configs + Ranger plugins
 ./setup.sh --minimal --with-deps  # also apt-install what the repos provide
-
-# Or straight from GitHub on a box with nothing installed yet:
-curl -fsSL https://raw.githubusercontent.com/thomascit/dotfiles/main/setup.sh \
-  | bash -s -- --minimal --with-deps
 ```
+
+To start without a checkout, use the [bootstrap command](#quick-start).
 
 With `--with-deps`, dependencies are installed *before* the repo is fetched, so
 `git` and `stow` can be missing at the start — that is what makes the one-liner
 above work on a bare host.
 
 Stows `bash zsh fish tmux vim bat btop eza starship lazygit ranger`. `zsh` is included
-even if you never run it, because `bash/bashrc` sources
+even if you never run it, because `bash/.config/bash/bashrc` sources
 `~/.config/zsh/aliases.sh`.
 
 Excluded on purpose: `atuin` (absent from Debian 12, and expects a sync
@@ -270,16 +237,19 @@ tmux popups, so `--minimal` also links `~/.local/bin/fd` to `fdfind` when
 git -C ~/Projects/dotfiles pull        # git checkout (SSH or HTTPS)
 ```
 
-For a tarball install there is no `.git`, so re-run the bootstrap one-liner
-instead.
+For a **tarball install**, move the current directory to a unique backup path
+first. Run the [bootstrap command](#quick-start) again with the same
+`DOTFILES_DIR`. Setup skips downloads when the directory already exists.
+Keep the backup until you have checked for local edits and verified the new links
+with `./setup.sh --doctor --minimal`.
 
-**Edited files take effect immediately** — stow symlinks point *into* the
-checkout, so pulling is enough. You only need to re-run `--minimal` when a whole
-new *package* is added, since that needs a new symlink.
+Stow links expose edits immediately. Reload running applications to pick up
+configuration changes. Rerun `./setup.sh --minimal` for new packages or new
+files in directories that Stow linked file by file.
 
 ### Read-only vs push access
 
-A keyless host falls back to an HTTPS clone, which is read-only. That is usually
+A keyless host falls back to HTTPS. A public checkout needs no credentials to pull. That is usually
 what you want on a server: edit on your workstation, pull on the server, no
 credentials stored on the box.
 
@@ -317,8 +287,8 @@ Debian 13 or Ubuntu 26.04 gives you nearly everything. On Debian 12 you lose
 stays as the coreutils version. `cat` is never overridden on any platform.
 
 `ncurses-term` is installed alongside: it provides the `tmux-256color` terminfo
-entry that `tmux.conf` asks for. Without it tmux would refuse to start, though
-the config also falls back to `screen-256color` as a second line of defence.
+entry that `tmux.conf` asks for. If the entry is missing, the config
+falls back to `screen-256color`.
 
 ## What's Inside
 
@@ -341,6 +311,8 @@ the config also falls back to `screen-256color` as a second line of defence.
 | `superfile` | Modern terminal file manager (`spf`) with Dracula theme |
 | `tmux` | Terminal multiplexer with TPM plugins and Dracula theme |
 | `vim` | Vim with vim-plug and Dracula theme (`$EDITOR`) |
+
+The `linux-final` tag retains the earlier rofi, wofi and Neovim configs.
 
 ### Reference Files (not stowed)
 
@@ -386,45 +358,8 @@ plugin or recovering from an interrupted download.
 | Tmux | TPM | Press `<prefix>+I` to install plugins after first launch |
 | Ranger | Pinned Git clones | devicons2, fzf-filter, zoxide and archives; installed by full / server install / `--plugins` |
 
-To install just the four Ranger plugins, run
-`bash ranger/.config/ranger/install-plugins.sh` from this repository, then restart
-Ranger. Ignored clones are pinned to reviewed commits of
-[cdump/ranger-devicons2](https://github.com/cdump/ranger-devicons2),
-[MuXiu1997/ranger-fzf-filter](https://github.com/MuXiu1997/ranger-fzf-filter),
-[jchook/ranger-zoxide](https://github.com/jchook/ranger-zoxide), and
-[maximtrp/ranger-archives](https://github.com/maximtrp/ranger-archives). The installer never
-updates or overwrites existing clones. Review upstream code before changing pins
-and manually updating clean clones. Select a Nerd Font for icons; Dracula stays
-unchanged. Without devicons2, Ranger uses its default filename display.
-Server installs also run the installer; plugin shortcuts require the corresponding
-plugin. Uninstall does not delete clones automatically.
-
-`fzf` and `zoxide` must be on PATH; the installer skips a new plugin download
-when its required executable is missing. Keep `zoxide` installed while its plugin
-is present: the directory-change hook invokes it and records visits in your
-shared zoxide database. Interactive `zi` also needs `fzf`. No dependencies are
-installed by this script. `zf` filters the current directory live (not recursive);
-Escape cancels, or use `:fzf_filter` with no query to clear an accepted filter.
-Filters persist per directory unless `clear_filters_on_dir_change` is enabled
-(Ranger defaults it to false).
-`cz` prefills `:z ` for a directory query; `cZ` runs `:zi` interactively.
-Default `f` and `/` are preserved. oscyank and quit_cd_wd are not installed.
-
-Archives use external tools detected at runtime, e.g. `zip`/`unzip` and
-`tar`/`gzip`; `7z`/`7zz`/`7za`, `rar`/`unrar` and other compressors add formats.
-Python 3.9+ is needed for all plugin features. No archive tools are installed by
-the installer. Mark archive(s), or highlight one with no marks, then press `ex`
-and Enter (`:extract`) to extract here; `:extract "output directory"` chooses an
-output directory. This argument is **not** an archive filename. `:extract_to_dirs`
-extracts each selected archive into its own subdirectory; `:extract_raw FLAGS`
-passes archiver-specific flags. Extraction clears Ranger's copy/cut buffer.
-
-Mark files/directories, then press `ec`, enter `files.zip` or `files.tar.gz`, and
-Enter (`:compress files.zip`). Syntax: `:compress [FLAGS] [FILENAME.EXT]`, e.g.
-`:compress -9 "my files.zip"`. Bare `:compress` uses the current directory's name
-plus `.zip`; quote names containing spaces. Operations run through Ranger's task
-queue. Extract only trusted archives into an appropriate directory: member-path
-safety and overwrite behavior depend on the external archiver, not a sandbox.
+See the [Ranger guide](ranger/RANGER.md) for plugin installation, fuzzy filtering,
+directory navigation and archive commands.
 
 ## Keybindings
 
@@ -441,7 +376,7 @@ Press `Ctrl+Space`, release it, then press one of these keys.
 
 | Key | Action |
 |---|---|
-| `s` | Open the session picker. Press `Enter` to switch, `Ctrl+X` to kill the highlighted session immediately, or `Esc` to cancel. |
+| `s` | Open the session picker. Press `Ctrl+N` to name and switch to a new session, `Enter` to switch, `Ctrl+X` to kill the highlighted session immediately, or `Esc` to cancel. |
 | `$` | Edit the current session name. |
 | `Ctrl+S` | Rename the session to the active pane’s directory name. The name stays fixed when you change directories. |
 
@@ -455,13 +390,20 @@ your fzf settings.
 ./setup.sh --uninstall
 ```
 
-Options:
-- **Full**: Unstow all packages + remove wrapper files + remove plugin managers
-- **Unstow only**: Remove symlinks only
-- **Remove plugins only**: Remove TPM, vim-plug, Zinit
-- **Remove wrappers only**: Remove `.bashrc`, `.zshrc`, `.vimrc` from `$HOME`
+| Option | Effect |
+|---|---|
+| Full | Unstow all packages and run both cleanup steps below |
+| Unstow only | Remove Stow links for the selected packages |
+| Remove plugin managers only | Archive managed TPM and Zinit clones and remove unchanged vim-plug installed by setup |
+| Remove wrapper files only | Remove matching `.bashrc`, `.zshrc` and `.vimrc` wrappers from `$HOME` |
 
-Setup leaves existing symlinks at these three paths untouched, including
+Setup marks new TPM and Zinit clones. Uninstall moves marked clones to
+unique backup directories under `~/.local/state/dotfiles/` and prints the
+paths. It leaves older unmarked installs, linked managers, Zinit’s other
+files and Ranger plugins alone. Setup saves a copy of vim-plug in the same
+state directory and removes the installed file only if it still matches.
+
+For the three wrappers, setup leaves existing symlinks untouched, including
 dangling links. It backs up regular files before installing wrappers.
 Uninstall removes a wrapper only when it matches the copy in the checkout
 and restores the original regular `.backup` file when available.
@@ -504,12 +446,14 @@ cd ~/Projects/dotfiles && stow -R -t "$HOME" tmux
 ```
 `setup.sh` does this for you.
 
-**Stray `~/TMUX.md` / `~/ZSH.md`?**
+**Stray `~/TMUX.md` / `~/ZSH.md` / `~/RANGER.md`?**
 Hosts set up before those docs were added to `.stowrc`'s ignore list still have
 them symlinked into `$HOME`. Stow no longer manages ignored files, so re-running
-setup will not clean them up:
+setup will not clean them up. Inspect the targets and unlink only stale dotfile links.
 ```sh
-rm ~/TMUX.md ~/ZSH.md
+for guide in ~/TMUX.md ~/ZSH.md ~/RANGER.md; do
+  if [ -L "$guide" ]; then ls -l "$guide"; fi
+done
 ```
 
 **Stow conflicts with existing symlinks pointing elsewhere?**
@@ -573,5 +517,5 @@ Only the agent definition is tracked; everything else under `.opencode/` (node_m
 
 ## Notes
 
-- `.stowrc` targets `$HOME` and ignores `reference/`. Run stow from the repo root.
+- `.stowrc` targets `$HOME` and ignores uppercase package guides such as `TMUX.md`. Setup excludes `reference/` from its package lists. Run stow from the repo root.
 - Wrapper files (`.bashrc`, `.zshrc`, `.vimrc`) live in the repo root and source the actual configs from `~/.config/`.

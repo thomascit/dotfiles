@@ -10,6 +10,9 @@ if monitorFile then
 end
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+-- Super+Shift+F: choose "thunar" or "ranger" (opens in Ghostty).
+local FILE_MANAGER = "thunar"
+hl.env("FILE_MANAGER", FILE_MANAGER)
 hl.on("hyprland.start", function()
     hl.exec_cmd("noctalia --daemon")
 end)
@@ -74,7 +77,8 @@ bind("SHIFT + M", d.exec_cmd('sh "$HOME/.config/noctalia/screensaver.sh"'))
 hl.window_rule({ match = { class = "^local[.]ghostty[.]cava$" }, idle_inhibit = "fullscreen" })
 bind("SHIFT + C", d.exec_cmd([[PATH="$HOME/.local/bin:$PATH" ghostty --class=local.ghostty.cava --gtk-single-instance=false --fullscreen=true --background-opacity=0.7 --background-opacity-cells=true --confirm-close-surface=false -e cava]]))
 bind("SHIFT + B", d.exec_cmd("firefox"))
-bind("SHIFT + F", d.exec_cmd('xdg-open "$HOME"'))
+local fileManagerCommand = FILE_MANAGER == "ranger" and "ghostty -e ranger" or FILE_MANAGER
+bind("SHIFT + F", d.exec_cmd(fileManagerCommand .. ' "$HOME"'))
 bind("SHIFT + Q", d.window.close())
 bind("SHIFT + E", d.exit())
 bind("SHIFT + space", d.window.float({ action = "toggle" }))

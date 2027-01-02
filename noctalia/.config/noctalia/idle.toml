@@ -1,5 +1,5 @@
 [idle]
-behavior_order = ["screensaver", "screen-off"]
+behavior_order = ["screensaver", "lock", "screen-off"]
 pre_action_fade_seconds = 0
 
 [idle.behavior.screensaver]
@@ -8,6 +8,11 @@ timeout = 300
 action = "command"
 # Opening Ghostty can itself resume the idle timer. Let cmatrix handle input.
 command = 'sh "$HOME/.config/noctalia/screensaver.sh"'
+
+[idle.behavior.lock]
+enabled = true
+timeout = 600
+action = "lock"
 
 [idle.behavior.screen-off]
 enabled = true

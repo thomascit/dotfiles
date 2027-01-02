@@ -38,6 +38,7 @@ printf 'config_version = 20\n' > "$state"
 for pass in 1 2; do
   ./setup.sh --minimal > "$sandbox/log" 2>&1
   cmp "$HOME/.bashrc" .bashrc
+  [[ ! -L "$HOME/RANGER.md" && ! -L "$HOME/TMUX.md" && ! -L "$HOME/ZSH.md" ]]
   [[ "$HOME/.config/bash/bashrc" -ef "$DOTFILES_DIR/bash/.config/bash/bashrc" ]]
   ./setup.sh --desktop >> "$sandbox/log" 2>&1
   [[ ! -L "$state" && $(cat "$state") == "config_version = 20" ]]

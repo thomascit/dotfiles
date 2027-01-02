@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Icons, fuzzy filtering, zoxide and archives; review upstream Python before changing pins.
 set -euo pipefail
-config_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Stow may link individual files, leaving the checkout outside Ranger’s search path.
+config_dir="$HOME/.config/ranger"
+if [[ ${XDG_CONFIG_HOME:-} == /* ]]; then
+  config_dir="$XDG_CONFIG_HOME/ranger"
+fi
 if ! command -v git >/dev/null 2>&1; then
   echo 'git missing — skipping Ranger plugins' >&2
   exit 0

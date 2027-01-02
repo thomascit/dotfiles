@@ -30,7 +30,7 @@
 
 | Keybinding | Description |
 |---|---|
-| `<prefix> s` | Session picker — fzf over running sessions (`C-x` kills) |
+| `<prefix> s` | Session picker — fzf over running sessions (`C-n` prompts for a name and switches to the new session, `C-x` kills the selection) |
 | `<prefix> S` | SSH host picker (fzf popup from `~/.ssh/config`) |
 | `<prefix> r` | Run command (prompts, runs in new window) |
 | `<prefix> e` | Replace the **active pane's** program with a command (e.g. lazygit → `opencode`). Other panes and the layout are untouched; the pane drops to a shell when the command exits. Empty Enter or `Ctrl+C` cancels |
@@ -313,7 +313,7 @@ for backward/forward directory history.
 | `ex` | Prefill `:extract ` for selected archive(s); optional argument is output directory |
 | `ec` | Prefill `:compress ` for selected files; supply an archive name, e.g. `files.zip` |
 
-These plugin shortcuts require the [Ranger plugins](README.md#plugin-managers).
+These plugin shortcuts require the [Ranger plugins](ranger/RANGER.md).
 Clear an accepted fuzzy filter with `:fzf_filter` (empty query). Default `f`
 and `/` remain unchanged.
 
@@ -335,7 +335,7 @@ Hold **Super** for every shortcut in the table. On most PC keyboards this is the
 |---|---|
 | `Space` / `S` / `,` | Launcher / control center / settings |
 | `D` | Show or hide the Noctalia dock |
-| `Shift+T` / `Shift+B` / `Shift+F` | Terminal / browser / file manager |
+| `Shift+T` / `Shift+B` / `Shift+F` | Ghostty / Firefox / Thunar (or Ranger in Ghostty via `FILE_MANAGER`) |
 | `1–9` / `0` | Switch to workspace 1–9 / 10. Add Shift to move the window there |
 | `H` / `J` / `K` / `L` | Focus left / down / up / right. Add Shift to move the window |
 | `Tab` / `Shift+S` | Toggle the scratchpad / send a window to it |

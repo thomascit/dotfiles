@@ -11,9 +11,9 @@ cat > "$sandbox/bin/pacman" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$HOME/transactions"
 case "$1" in
-  -Q) [[ $MODE == installed || ( $2 != stow && $2 != noctalia ) ]] ;;
+  -Q) [[ $MODE == installed || ( $2 != stow && $2 != noctalia && $2 != thunar ) ]] ;;
   -Si) [[ $MODE != unavailable ]] ;;
-  -S) [[ $MODE != failed && "$*" == "-S --needed stow noctalia" ]] ;;
+  -S) [[ $MODE != failed && "$*" == "-S --needed stow noctalia thunar" ]] ;;
   *) exit 2 ;;
 esac
 STUB
@@ -38,11 +38,11 @@ for mode in unavailable failed; do
 done
 : > "$HOME/transactions"
 MODE=missing ./setup.sh --with-deps --desktop > "$sandbox/output" 2>&1
-grep -qx -- '-S --needed stow noctalia' "$HOME/transactions"
+grep -qx -- '-S --needed stow noctalia thunar' "$HOME/transactions"
 [[ -L $link ]]
 : > "$HOME/transactions"
 MODE=installed ./setup.sh --desktop --with-deps > "$sandbox/output" 2>&1
-for package in hyprland cmatrix cava; do
+for package in hyprland cmatrix cava thunar; do
   grep -qx -- "-Q $package" "$HOME/transactions"
 done
 [[ -L "$HOME/.config/cava/config" && -L "$HOME/.config/noctalia/screensaver.sh" ]]

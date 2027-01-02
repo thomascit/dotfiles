@@ -93,6 +93,7 @@ running sessions, without a preview pane.
 | Binding | Description |
 |---|---|
 | `Enter` | Switch to the selected session |
+| `C-n` | Enter a name to create a session and switch to it |
 | `C-x` | Kill the selected session and refresh the list |
 | `Esc` | Cancel |
 
